@@ -1,0 +1,39 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Datasets (demasiado grandes y con licencias propias)
+data/*.csv
+data/*.xlsx
+data/*.zip
+data/*.parquet
+!data/README.md
+!data/enlaces_data.txt
+
+# Modelos entrenados
+models/*.joblib
+models/*.pkl
+models/*.pickle
+
+# Salidas de experimentos
+reports/*.csv
+reports/*.json
+reports/*.html
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Credenciales
+.env
+*.key

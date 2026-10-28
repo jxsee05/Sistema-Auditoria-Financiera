@@ -152,33 +152,31 @@ El flujo general del sistema será el siguiente:
 
 ## Estructura del repositorio
 
-La siguiente estructura es una propuesta inicial que podrá adaptarse durante el desarrollo:
-
 ```text
-sistema-auditoria-anomalias/
-├── app.py
-├── requirements.txt
+Sistema-Auditoria-Financiera/
+├── app.py                          # Interfaz Streamlit (6 páginas)
+├── requirements.txt                # Dependencias del proyecto
 ├── README.md
-├── .gitignore
+├── .gitignore                      # Excluye datasets, modelos y entornos
 ├── data/
-│   └── README.md
-├── models/
-│   └── README.md
+│   ├── README.md                   # Diccionario de datasets
+│   ├── enlaces_data.txt            # Enlaces de descarga (Google Drive)
+│   └── creditcard.csv              # ← no se versiona (151 MB)
+├── notebooks/
+│   └── 01_exploracion_creditcard.ipynb   # Análisis exploratorio ejecutable
 ├── src/
-│   ├── data_processing.py
-│   ├── anomaly_detection.py
-│   ├── alerts.py
-│   ├── evaluation.py
-│   └── visualization.py
+│   ├── data_processing.py          # Carga, validación y preparación
+│   ├── anomaly_detection.py        # Isolation Forest / Random Forest / Log. Regression
+│   ├── alerts.py                   # Puntuación y priorización de alertas
+│   ├── evaluation.py               # Métricas técnicas y tiempos
+│   └── visualization.py            # Gráficos del dashboard (Plotly)
 ├── tests/
-│   └── README.md
-├── reports/
-│   └── README.md
-└── screenshots/
-    └── README.md
+│   └── test_pipeline.py            # Pruebas unitarias del pipeline (pytest)
+├── models/                         # Modelos entrenados (.joblib, fuera de Git)
+├── reports/                        # Resultados experimentales
+├── screenshots/                    # Capturas para la tesis
+└── documentacion tesis/            # Avance, plan de tesis y lineamientos
 ```
-
-Los archivos y módulos se incorporarán conforme se implementen. Los directorios pueden mantenerse en Git mediante archivos `README.md` si todavía no contienen código.
 
 ## Instalación y ejecución
 
@@ -247,21 +245,40 @@ Streamlit mostrará la dirección local para abrir la aplicación en el navegado
 
 ## Estado del proyecto
 
-**Estado actual:** en desarrollo.
+**Estado actual:** prototipo funcional en desarrollo (fase de experimentación).
 
 Las etapas previstas son:
 
-- [ ] Definición de requisitos y alcance del prototipo.
-- [ ] Inspección y preparación de los tres datasets.
-- [ ] Implementación de los algoritmos de detección.
-- [ ] Entrenamiento y comparación de modelos.
-- [ ] Desarrollo de la interfaz web con Streamlit.
-- [ ] Implementación del panel de alertas y visualizaciones.
-- [ ] Evaluación técnica y operativa.
-- [ ] Pruebas funcionales y documentación.
+- [x] Definición de requisitos y alcance del prototipo.
+- [x] Implementación de los módulos de preparación, detección, alertas y evaluación.
+- [x] Desarrollo de la interfaz web con Streamlit (`app.py`).
+- [x] Implementación del panel de alertas y visualizaciones.
+- [x] Pruebas unitarias del pipeline (`tests/`, 10 casos con `pytest`).
+- [x] Notebook de exploración del dataset Credit Card Fraud (`notebooks/`).
+- [ ] Inspección y preparación de los tres datasets (1 de 3 descargado).
+- [ ] Entrenamiento y comparación de los tres modelos sobre cada dataset.
+- [ ] Evaluación técnica y operativa (incluye línea base de revisión manual).
+- [ ] Pruebas funcionales y documentación de resultados.
 - [ ] Preparación de la demostración del prototipo.
 
-Las casillas se actualizarán conforme se complete cada etapa.
+Las casillas se actualizan conforme se completa cada etapa.
+
+### Resultados preliminares (dataset Credit Card Fraud)
+
+| Indicador | Valor |
+|---|---|
+| Registros procesados | 283 726 (284 807 − 1 081 duplicados) |
+| Modelo | Isolation Forest (no supervisado) |
+| ROC-AUC | 0,9488 |
+| Recall (fraudes detectados) | 84,35 % |
+| Precision | 2,91 % |
+| FPR | 4,86 % |
+| Tiempo total | ~7,6 s |
+
+> Estos valores corresponden a una **primera ejecución de referencia** con
+> `contamination = 0,05`. La comparación definitiva entre modelos y la
+> evaluación operativa aún no se han completado; no constituyen el resultado
+> final de la tesis.
 
 ## Autor
 
