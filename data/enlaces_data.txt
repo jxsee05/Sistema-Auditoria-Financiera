@@ -1,0 +1,4 @@
+Debido al tamaño del conjunto de datos transaccionales, puedes descargar el archivo de datos 
+HI-Small_Trans.csv    https://drive.google.com/file/d/1RTKmxwwxAV8YxG7piNk-2tLuFPUVdWEN/view?usp=sharing
+paysim.csv   https://drive.google.com/file/d/1E4rA30lmMslynFNeZrID0F-Ck63UW68d/view?usp=sharing
+creditcard.csv   https://drive.google.com/file/d/1MI8HjbF2gCbDH5mMK_jeMIGEgGuqfl6y/view?usp=sharing
