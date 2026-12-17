@@ -159,7 +159,22 @@ with pestaña_lote:
             inicio = st.date_input("Fecha inicio").isoformat() + "T00:00:00"
         with col2:
             fin = st.date_input("Fecha fin").isoformat() + "T23:59:59"
-        canal_l = st.selectbox("Canal de las transacciones", CANALES, key="canal_l")
+        col1, col2 = st.columns(2)
+        with col1:
+            canal_l = st.selectbox("Canal de las transacciones", CANALES, key="canal_l")
+        with col2:
+            tipologia = st.selectbox(
+                "Tipología de anomalías (RF-04)",
+                [
+                    "monto_atipico",
+                    "horario_inusual",
+                    "fraccionamiento",
+                    "rafaga",
+                    "cuenta_de_paso",
+                    "nuevo_beneficiario",
+                    "cambio_moneda_inusual",
+                ],
+            )
         enviado_l = st.form_submit_button("Generar lote", type="primary")
 
     if enviado_l:
@@ -167,6 +182,7 @@ with pestaña_lote:
             lote = cliente_api.generar_lote(
                 cantidad=int(cantidad), inicio=inicio, fin=fin,
                 tasa=tasa, semilla=int(semilla), canal=canal_l,
+                tipologia=tipologia,
             )
             st.success(
                 f"Lote {lote['id']} generado: {lote['n_transacciones']} "

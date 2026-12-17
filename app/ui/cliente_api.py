@@ -98,7 +98,7 @@ def registrar_transaccion(origen_id: int, destino_id: int, monto: float,
 
 
 def generar_lote(cantidad: int, inicio: str, fin: str, tasa: float,
-                 semilla: int, canal: str) -> dict:
+                 semilla: int, canal: str, tipologia: str = "monto_atipico") -> dict:
     return _post(
         "/simulador/lotes",
         {
@@ -108,6 +108,7 @@ def generar_lote(cantidad: int, inicio: str, fin: str, tasa: float,
             "tasa_anomalias": tasa,
             "semilla": semilla,
             "canal": canal,
+            "tipologia": tipologia,
         },
     )
 
@@ -156,3 +157,20 @@ def revisar_alerta(alerta_id: int, auditor: str, decision: str,
 
 def historial_revisiones(alerta_id: int) -> list[dict]:
     return _get(f"/auditoria/alertas/{alerta_id}/revisiones")
+
+
+# ---------------------------------------------------------------------------
+# Evaluación (RF-14, RF-15)
+# ---------------------------------------------------------------------------
+
+def evaluar(ejecucion_id: int) -> dict:
+    """Métricas del detector y de las líneas base (RF-14)."""
+    return _post("/evaluacion/ejecutar", {"ejecucion_id": ejecucion_id})
+
+
+def operativa(ejecucion_id: int, tasa_base: float | None = None) -> dict:
+    """Indicadores operativos: % a revisar, tiempo y reducción (RF-15)."""
+    params: dict = {"ejecucion_id": ejecucion_id}
+    if tasa_base is not None:
+        params["tasa_base"] = tasa_base
+    return _get("/evaluacion/operativa", **params)

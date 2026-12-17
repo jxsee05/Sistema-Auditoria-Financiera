@@ -68,6 +68,49 @@ DASHBOARD = {
     "alertas_por_hora": {"3": 2, "14": 3},
 }
 
+EVALUACION = {
+    "ejecucion_id": 1,
+    "lote_id": 1,
+    "version_modelo": "isolation_forest-1.1",
+    "version_actual": "isolation_forest-1.1",
+    "version_coincide": True,
+    "parametros": {"semilla": 42, "n_estimators": 200, "contamination": 0.05,
+                   "k_alertas": 5, "ventana_velocidad_min": 60},
+    "n_transacciones": 100,
+    "n_anomalias": 10,
+    "detector": {"k": 5, "verdaderos_positivos": 3, "falsos_positivos": 2,
+                 "precision": 0.6, "recall": 0.3, "f1": 0.4,
+                 "auc_roc": 0.85, "auc_pr": 0.5},
+    "linea_base_monto": {"k": 5, "verdaderos_positivos": 2,
+                         "falsos_positivos": 3, "precision": 0.4,
+                         "recall": 0.2, "f1": 0.2667, "auc_roc": 0.7,
+                         "auc_pr": 0.35},
+    "linea_base_reglas": {"k": 5, "verdaderos_positivos": 1,
+                          "falsos_positivos": 4, "precision": 0.2,
+                          "recall": 0.1, "f1": 0.1333, "auc_roc": 0.6,
+                          "auc_pr": 0.25},
+    "recall_por_tipologia": {
+        "detector": {"monto_atipico": 0.3},
+        "linea_base_monto": {"monto_atipico": 0.2},
+        "linea_base_reglas": {"monto_atipico": 0.1},
+    },
+    "alertas_guardadas_coinciden": True,
+    "aviso": None,
+}
+
+OPERATIVA = {
+    "ejecucion_id": 1,
+    "tasa_base": 0.1,
+    "n_transacciones": 100,
+    "k_alertas": 5,
+    "tp_detector": 3,
+    "pct_transacciones_a_revisar": 5.0,
+    "tiempo_revision_promedio_seg": None,
+    "esfuerzo_muestreo": 30.0,
+    "reduccion_vs_muestreo": 0.8333,
+    "nota": "sin datos de tiempo de revisión (no hay revisiones)",
+}
+
 
 def _get_falso(ruta: str, **params):
     """Respuestas falsas de la API según la ruta consultada."""
@@ -79,6 +122,8 @@ def _get_falso(ruta: str, **params):
         return [ALERTA]
     if ruta == "/deteccion/dashboard":
         return DASHBOARD
+    if ruta == "/evaluacion/operativa":
+        return OPERATIVA
     if ruta.endswith("/revisiones"):
         return []
     return []
@@ -93,6 +138,8 @@ def _post_falso(ruta: str, cuerpo: dict):
                      "saldo_inicial": cuerpo["cuentas"][0]["saldo_inicial"]}]}
     if ruta == "/deteccion/ejecutar":
         return {"ejecucion_id": 1, "n_transacciones": 100, "n_alertas": 5}
+    if ruta == "/evaluacion/ejecutar":
+        return EVALUACION
     if "revisiones" in ruta:
         return {"id": 1, "alerta_id": 7, "auditor": cuerpo["auditor"],
                 "decision": cuerpo["decision"],
@@ -182,3 +229,44 @@ def test_simulador_crea_cliente(api_falsa, monkeypatch) -> None:
     assert not at.exception
     assert llamadas and llamadas[0][0] == "/simulador/clientes"
     assert llamadas[0][1]["nombre_simulado"] == "Cliente de Prueba"
+
+
+def test_pagina_evaluacion_muestra_metricas(api_falsa) -> None:
+    """RF-14: la tabla comparativa del detector y las líneas base."""
+    at = _app().switch_page("app_pages/evaluacion.py").run()
+    assert not at.exception
+
+    boton = [b for b in at.button if b.label == "Evaluar detector vs líneas base"]
+    assert boton, "No se encontró el botón de evaluación"
+    boton[0].click().run()
+
+    assert not at.exception
+    tablas = at.dataframe
+    assert tablas, "No se mostró la tabla de métricas"
+    columnas = list(tablas[0].value.columns)
+    assert "detector" in columnas
+    assert "línea base (monto)" in columnas
+    assert "línea base (reglas)" in columnas
+    # Coincidencia de alertas visible como métrica
+    etiquetas = [m.label for m in at.metric]
+    assert "Alertas coinciden" in etiquetas
+
+
+def test_pagina_evaluacion_indicadores_rf15(api_falsa) -> None:
+    """RF-15: % a revisar, tiempo (sin datos) y reducción."""
+    at = _app().switch_page("app_pages/evaluacion.py").run()
+    assert not at.exception
+
+    subheaders = [s.value for s in at.subheader]
+    assert "Indicadores operativos (RF-15)" in subheaders
+
+    boton = [b for b in at.button if b.label == "Calcular indicadores"]
+    assert boton, "No se encontró el botón de indicadores"
+    boton[0].click().run()
+
+    assert not at.exception
+    metricas = {m.label: m.value for m in at.metric}
+    assert metricas["% de transacciones a revisar"] == "5.0%"
+    # Sin revisiones registradas el tiempo dice «sin datos» (RF-15).
+    assert metricas["Tiempo promedio de revisión"] == "sin datos"
+    assert metricas["Reducción frente al muestreo"] == "83.3%"

@@ -37,6 +37,8 @@ pagina = st.navigation(
                 icon=":material/notifications:"),
         st.Page("app_pages/dashboard.py", title="Dashboard",
                 icon=":material/dashboard:"),
+        st.Page("app_pages/evaluacion.py", title="Evaluación",
+                icon=":material/scoreboard:"),
     ],
     position="top",
 )
