@@ -9,7 +9,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.esquemas import AlertaSalida, DeteccionEntrada, EjecucionSalida
+from app.api.esquemas import (
+    AlertaSalida,
+    DeteccionEntrada,
+    EjecucionDetalleSalida,
+    EjecucionSalida,
+)
 from app.db.sesion import obtener_sesion
 from app.detector import deteccion as servicio_deteccion
 from app.detector.modelo import ParametrosDeteccion
@@ -68,7 +73,11 @@ def listar_alertas(
     limite: int = 100,
     sesion: Session = Depends(obtener_sesion),
 ) -> list[AlertaSalida]:
-    """Las k alertas de mayor riesgo, ordenadas de mayor a menor (RF-08)."""
+    """Las k alertas de mayor riesgo, ordenadas de mayor a menor (RF-08).
+
+    Incluye la explicación de cada una: valor, valor típico y desviación
+    de las variables (RF-09). Requieren revisión humana (RN-03).
+    """
     try:
         alertas = servicio_deteccion.listar_alertas(
             sesion, ejecucion_id=ejecucion_id, limite=limite
@@ -77,3 +86,45 @@ def listar_alertas(
         raise _traducir(error) from error
 
     return [AlertaSalida.model_validate(alerta) for alerta in alertas]
+
+
+# ---------------------------------------------------------------------------
+# RF-10: consulta de ejecuciones
+# ---------------------------------------------------------------------------
+
+def _a_detalle(sesion: Session, ejecucion) -> EjecucionDetalleSalida:
+    return EjecucionDetalleSalida(
+        ejecucion_id=ejecucion.id,
+        fecha=ejecucion.fecha,
+        version_modelo=ejecucion.version_modelo,
+        parametros=ejecucion.parametros,
+        rango_inicio=ejecucion.rango_inicio,
+        rango_fin=ejecucion.rango_fin,
+        n_transacciones=ejecucion.n_transacciones,
+        n_alertas=servicio_deteccion.contar_alertas(sesion, ejecucion.id),
+    )
+
+
+@router.get("/ejecuciones", response_model=list[EjecucionDetalleSalida])
+def listar_ejecuciones(
+    limite: int = 50,
+    sesion: Session = Depends(obtener_sesion),
+) -> list[EjecucionDetalleSalida]:
+    """Lista las ejecuciones del detector con sus parámetros (RF-10)."""
+    return [
+        _a_detalle(sesion, ejecucion)
+        for ejecucion in servicio_deteccion.listar_ejecuciones(sesion, limite=limite)
+    ]
+
+
+@router.get("/ejecuciones/{ejecucion_id}", response_model=EjecucionDetalleSalida)
+def obtener_ejecucion(
+    ejecucion_id: int,
+    sesion: Session = Depends(obtener_sesion),
+) -> EjecucionDetalleSalida:
+    """Detalle de una ejecución: versión, parámetros y rango (RF-10)."""
+    try:
+        ejecucion = servicio_deteccion.obtener_ejecucion(sesion, ejecucion_id)
+    except RegistroNoEncontrado as error:
+        raise _traducir(error) from error
+    return _a_detalle(sesion, ejecucion)

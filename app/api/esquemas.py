@@ -129,6 +129,19 @@ class EjecucionSalida(BaseModel):
     rango_fin: datetime | None
 
 
+class EjecucionDetalleSalida(BaseModel):
+    """RF-10: cada ejecución consultable con versión, parámetros y rango."""
+
+    ejecucion_id: int
+    fecha: datetime
+    version_modelo: str
+    parametros: dict | None
+    rango_inicio: datetime | None
+    rango_fin: datetime | None
+    n_transacciones: int | None
+    n_alertas: int
+
+
 class AlertaSalida(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -137,3 +150,4 @@ class AlertaSalida(BaseModel):
     transaccion_id: int
     riesgo: float
     estado: str
+    explicacion: dict | None = None

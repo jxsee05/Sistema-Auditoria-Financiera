@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.db.modelos import Alerta, EstadoAlerta, EjecucionModelo, Transaccion
 from app.detector import variables as construccion
+from app.detector.explicacion import explicar_transaccion
 from app.detector.modelo import (
     VERSION_MODELO,
     ParametrosDeteccion,
@@ -128,10 +129,19 @@ def ejecutar_deteccion(
 
     alertas: list[Alerta] = []
     for indice in indices_top:
+        transaccion = transacciones[indice]
         alerta = Alerta(
             ejecucion_id=ejecucion.id,
-            transaccion_id=transacciones[indice].id,
+            transaccion_id=transaccion.id,
             riesgo=float(riesgos[indice]),
+            # RF-09: valor, valor típico y desviación de cada variable.
+            explicacion={
+                "variables": explicar_transaccion(marco, transaccion.id),
+                "nota": (
+                    "La alerta requiere revisión humana y no es prueba "
+                    "de fraude (RN-03)."
+                ),
+            },
             estado=EstadoAlerta.pendiente.value,
         )
         sesion.add(alerta)
@@ -163,3 +173,30 @@ def listar_alertas(
         .limit(limite)
     )
     return list(sesion.scalars(consulta))
+
+
+# ---------------------------------------------------------------------------
+# RF-10: consulta de ejecuciones
+# ---------------------------------------------------------------------------
+
+def obtener_ejecucion(sesion: Session, ejecucion_id: int) -> EjecucionModelo:
+    """Ejecución con su versión, parámetros y rango (RF-10)."""
+    ejecucion = sesion.get(EjecucionModelo, ejecucion_id)
+    if ejecucion is None:
+        raise RegistroNoEncontrado(f"No existe la ejecución {ejecucion_id}.")
+    return ejecucion
+
+
+def listar_ejecuciones(sesion: Session, *, limite: int = 50) -> list[EjecucionModelo]:
+    """Todas las ejecuciones, de la más reciente a la más antigua (RF-10)."""
+    consulta = (
+        select(EjecucionModelo)
+        .order_by(EjecucionModelo.fecha.desc(), EjecucionModelo.id.desc())
+        .limit(limite)
+    )
+    return list(sesion.scalars(consulta))
+
+
+def contar_alertas(sesion: Session, ejecucion_id: int) -> int:
+    """Número de alertas registradas de una ejecución."""
+    return len(listar_alertas(sesion, ejecucion_id=ejecucion_id, limite=10_000))
