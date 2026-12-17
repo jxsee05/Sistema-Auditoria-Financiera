@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.routers.simulador import router as router_simulador
 from app.db.sesion import crear_bd
 
 
@@ -32,6 +33,8 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+app.include_router(router_simulador)
 
 
 @app.get("/health")
