@@ -174,3 +174,14 @@ class RevisionSalida(BaseModel):
     comentario: str | None
     fecha: datetime
     segundos_revision: int | None
+
+
+# ---------------------------------------------------------------------------
+# RF-12: dashboard
+# ---------------------------------------------------------------------------
+
+class DashboardSalida(BaseModel):
+    indicadores: dict
+    distribucion_riesgo: list[dict]
+    alertas_por_canal: dict
+    alertas_por_hora: dict

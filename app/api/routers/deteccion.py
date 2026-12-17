@@ -11,10 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.api.esquemas import (
     AlertaSalida,
+    DashboardSalida,
     DeteccionEntrada,
     EjecucionDetalleSalida,
     EjecucionSalida,
 )
+from app.auditoria import dashboard as servicio_dashboard
 from app.db.sesion import obtener_sesion
 from app.detector import deteccion as servicio_deteccion
 from app.detector.modelo import ParametrosDeteccion
@@ -128,3 +130,27 @@ def obtener_ejecucion(
     except RegistroNoEncontrado as error:
         raise _traducir(error) from error
     return _a_detalle(sesion, ejecucion)
+
+
+# ---------------------------------------------------------------------------
+# RF-12: dashboard
+# ---------------------------------------------------------------------------
+
+@router.get("/dashboard", response_model=DashboardSalida)
+def obtener_dashboard(
+    ejecucion_id: int | None = None,
+    sesion: Session = Depends(obtener_sesion),
+) -> DashboardSalida:
+    """Indicadores, distribución del riesgo y alertas por canal y hora (RF-12).
+
+    Sin `ejecucion_id` muestra la última ejecución; se recalcula en cada
+    consulta, por lo que se actualiza al ejecutar una nueva detección.
+    """
+    try:
+        datos = servicio_dashboard.construir_dashboard(
+            sesion, ejecucion_id=ejecucion_id
+        )
+    except (ErrorDeRegla, RegistroNoEncontrado) as error:
+        raise _traducir(error) from error
+
+    return DashboardSalida(**datos)
