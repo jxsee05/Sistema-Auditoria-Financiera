@@ -20,7 +20,7 @@ import pandas as pd
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 
-VERSION_MODELO = "isolation_forest-1.0"
+VERSION_MODELO = "isolation_forest-1.1"
 
 
 @dataclass
@@ -31,6 +31,8 @@ class ParametrosDeteccion:
     n_estimators: int = 200
     contamination: float = 0.05
     k_alertas: int = 50
+    # Ventana (minutos) de la variable de velocidad_origen (RNF-10).
+    ventana_velocidad_min: int = 60
 
     def a_diccionario(self) -> dict:
         return {
@@ -38,6 +40,7 @@ class ParametrosDeteccion:
             "n_estimators": self.n_estimators,
             "contamination": self.contamination,
             "k_alertas": self.k_alertas,
+            "ventana_velocidad_min": self.ventana_velocidad_min,
         }
 
 
@@ -48,6 +51,8 @@ def _validar(parametros: ParametrosDeteccion) -> None:
         raise ValueError("contamination debe estar entre 0 y 0.5.")
     if parametros.k_alertas < 1:
         raise ValueError("k_alertas debe ser al menos 1.")
+    if parametros.ventana_velocidad_min < 1:
+        raise ValueError("ventana_velocidad_min debe ser al menos 1 minuto.")
 
 
 def detectar(X: pd.DataFrame, parametros: ParametrosDeteccion) -> np.ndarray:

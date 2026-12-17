@@ -122,6 +122,7 @@ class DeteccionEntrada(BaseModel):
     n_estimators: int = 200
     contamination: float = 0.05
     k_alertas: int = 50
+    ventana_velocidad_min: int = 60
 
 
 class EjecucionSalida(BaseModel):

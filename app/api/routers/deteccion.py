@@ -44,6 +44,7 @@ def ejecutar(
         n_estimators=datos.n_estimators,
         contamination=datos.contamination,
         k_alertas=datos.k_alertas,
+        ventana_velocidad_min=datos.ventana_velocidad_min,
     )
     try:
         resultado = servicio_deteccion.ejecutar_deteccion(

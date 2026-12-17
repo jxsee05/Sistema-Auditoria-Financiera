@@ -97,7 +97,10 @@ def ejecutar_deteccion(
     )
 
     promedios = construccion.promedios_por_cuenta(sesion)
-    marco = construccion.construir_variables(transacciones, promedios)
+    velocidades = construccion.velocidades_por_transaccion(
+        sesion, transacciones, parametros.ventana_velocidad_min
+    )
+    marco = construccion.construir_variables(transacciones, promedios, velocidades)
 
     scores = detectar(marco, parametros)
     riesgos = riesgo_0_a_100(scores)
