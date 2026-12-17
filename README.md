@@ -175,7 +175,7 @@ Sistema-Auditoria-Financiera/
 ├── models/                         # Modelos entrenados (.joblib, fuera de Git)
 ├── reports/                        # Resultados experimentales
 ├── screenshots/                    # Capturas para la tesis
-└── documentacion tesis/            # Avance, plan de tesis y lineamientos
+└── docs/                           # Requisitos, AGENTS.md, avance y lineamientos
 ```
 
 ## Instalación y ejecución
