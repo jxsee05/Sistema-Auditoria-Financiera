@@ -18,6 +18,7 @@ from app.api.esquemas import (
 )
 from app.auditoria import dashboard as servicio_dashboard
 from app.auditoria import exportacion as servicio_exportacion
+from app.api.seguridad import ROL_AUDITOR
 from app.db.sesion import obtener_sesion
 from app.detector import deteccion as servicio_deteccion
 from app.detector.modelo import ParametrosDeteccion
@@ -37,6 +38,7 @@ def _traducir(error: ValueError) -> HTTPException:
 def ejecutar(
     datos: DeteccionEntrada,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> EjecucionSalida:
     """Ejecuta el detector sobre un lote o rango (RF-07) y genera las
     k alertas de mayor riesgo (RF-08)."""
@@ -76,6 +78,7 @@ def listar_alertas(
     ejecucion_id: int,
     limite: int = 100,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> list[AlertaSalida]:
     """Las k alertas de mayor riesgo, ordenadas de mayor a menor (RF-08).
 
@@ -96,6 +99,7 @@ def listar_alertas(
 def exportar_alertas(
     ejecucion_id: int,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> Response:
     """Descarga las alertas de la ejecución en CSV (RF-13)."""
     try:
@@ -135,6 +139,7 @@ def _a_detalle(sesion: Session, ejecucion) -> EjecucionDetalleSalida:
 def listar_ejecuciones(
     limite: int = 50,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> list[EjecucionDetalleSalida]:
     """Lista las ejecuciones del detector con sus parámetros (RF-10)."""
     return [
@@ -147,6 +152,7 @@ def listar_ejecuciones(
 def obtener_ejecucion(
     ejecucion_id: int,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> EjecucionDetalleSalida:
     """Detalle de una ejecución: versión, parámetros y rango (RF-10)."""
     try:
@@ -164,6 +170,7 @@ def obtener_ejecucion(
 def obtener_dashboard(
     ejecucion_id: int | None = None,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> DashboardSalida:
     """Indicadores, distribución del riesgo y alertas por canal y hora (RF-12).
 

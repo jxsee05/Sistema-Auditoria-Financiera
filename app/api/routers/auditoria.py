@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.esquemas import RevisionEntrada, RevisionSalida
+from app.api.seguridad import ROL_AUDITOR
 from app.auditoria import revision as servicio_revision
 from app.db.sesion import obtener_sesion
 from app.simulador.errores import ErrorDeRegla, RegistroNoEncontrado
@@ -30,6 +31,7 @@ def crear_revision(
     alerta_id: int,
     datos: RevisionEntrada,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> RevisionSalida:
     """Confirma o descarta una alerta con comentario y tiempo (RF-11)."""
     try:
@@ -55,6 +57,7 @@ def crear_revision(
 def listar_revisiones(
     alerta_id: int,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> list[RevisionSalida]:
     """Historial de revisiones de una alerta (RN-04: solo se agregan)."""
     try:

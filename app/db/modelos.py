@@ -82,6 +82,14 @@ class DecisionRevision(str, enum.Enum):
     descartada = "descartada"
 
 
+class Rol(str, enum.Enum):
+    """Roles de acceso al sistema (RF-16)."""
+
+    operador = "operador"          # opera el simulador
+    auditor = "auditor"            # detecta, revisa y evalúa
+    administrador = "administrador"  # todo, incluida la gestión de usuarios
+
+
 def columna_enum(tipo: type[enum.Enum], length: int = 20):
     """Tipo Enum portable (guarda strings, funciona en SQLite y PostgreSQL)."""
     return SAEnum(
@@ -286,3 +294,27 @@ class Revision(Base):
         DateTime, nullable=False, server_default=func.now()
     )
     segundos_revision: Mapped[int | None] = mapped_column(Integer)
+
+
+# ---------------------------------------------------------------------------
+# Seguridad (RF-16)
+# ---------------------------------------------------------------------------
+
+class Usuario(Base):
+    """Usuario del sistema con rol (RF-16).
+
+    `hash_password` guarda el resultado de PBKDF2-SHA256 con salt
+    aleatorio; la contraseña en claro nunca se almacena.
+    """
+
+    __tablename__ = "usuarios"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nombre_usuario: Mapped[str] = mapped_column(
+        String(50), nullable=False, unique=True, index=True
+    )
+    hash_password: Mapped[str] = mapped_column(String(200), nullable=False)
+    rol: Mapped[str] = mapped_column(columna_enum(Rol), nullable=False)
+    fecha_creacion: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )

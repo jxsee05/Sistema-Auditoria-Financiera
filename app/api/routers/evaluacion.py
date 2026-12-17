@@ -14,6 +14,7 @@ from app.api.esquemas import (
     EvaluacionSalida,
     OperativaSalida,
 )
+from app.api.seguridad import ROL_AUDITOR
 from app.db.sesion import obtener_sesion
 from app.evaluacion import evaluar as servicio_evaluacion
 from app.evaluacion import operativa as servicio_operativa
@@ -32,6 +33,7 @@ def _traducir(error: ValueError) -> HTTPException:
 def evaluar(
     datos: EvaluacionEntrada,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> EvaluacionSalida:
     """Métricas frente a la verdad y a las líneas base con el mismo k (RF-14)."""
     try:
@@ -49,6 +51,7 @@ def operativa(
     ejecucion_id: int,
     tasa_base: float = servicio_operativa.TASA_BASE_DEFECTO,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_AUDITOR),
 ) -> OperativaSalida:
     """% a revisar, tiempo medio y reducción vs muestreo (RF-15)."""
     try:

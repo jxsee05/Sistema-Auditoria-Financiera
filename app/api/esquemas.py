@@ -234,3 +234,30 @@ class DashboardSalida(BaseModel):
     distribucion_riesgo: list[dict]
     alertas_por_canal: dict
     alertas_por_hora: dict
+
+
+# ---------------------------------------------------------------------------
+# RF-16: autenticación y roles
+# ---------------------------------------------------------------------------
+
+class LoginEntrada(BaseModel):
+    nombre_usuario: str
+    password: str
+
+
+class LoginSalida(BaseModel):
+    token: str
+    nombre_usuario: str
+    rol: str
+
+
+class UsuarioEntrada(BaseModel):
+    nombre_usuario: str
+    password: str
+    rol: str
+
+
+class UsuarioSalida(BaseModel):
+    id: int
+    nombre_usuario: str
+    rol: str

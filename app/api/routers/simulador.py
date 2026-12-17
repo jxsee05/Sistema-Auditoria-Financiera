@@ -19,6 +19,7 @@ from app.api.esquemas import (
     TransaccionEntrada,
     TransaccionSalida,
 )
+from app.api.seguridad import CUALQUIER_ROL, ROL_OPERADOR
 from app.db.sesion import obtener_sesion
 from app.simulador import clientes as servicio_clientes
 from app.simulador import generador as servicio_generador
@@ -43,6 +44,7 @@ def _traducir_error(error: ValueError) -> HTTPException:
 def crear_cliente(
     datos: ClienteEntrada,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_OPERADOR),
 ) -> ClienteSalida:
     """Registra un cliente con al menos una cuenta (RF-01)."""
     try:
@@ -70,7 +72,10 @@ def crear_cliente(
 
 
 @router.get("/clientes", response_model=list[ClienteSalida])
-def listar_clientes(sesion: Session = Depends(obtener_sesion)) -> list[ClienteSalida]:
+def listar_clientes(
+    sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(CUALQUIER_ROL),
+) -> list[ClienteSalida]:
     """Lista los clientes registrados (RF-01)."""
     return [
         ClienteSalida.model_validate(cliente)
@@ -86,6 +91,7 @@ def listar_clientes(sesion: Session = Depends(obtener_sesion)) -> list[ClienteSa
 def registrar_transaccion(
     datos: TransaccionEntrada,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_OPERADOR),
 ) -> TransaccionSalida:
     """Registra una transacción manual validando RN-01 (RF-02)."""
     try:
@@ -114,6 +120,7 @@ def listar_transacciones(
     hasta: str | None = None,
     limite: int = 100,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(CUALQUIER_ROL),
 ) -> list[TransaccionSalida]:
     """Histórico de transacciones con filtros opcionales (RF-02, RF-05)."""
     desde_dt = datetime.fromisoformat(desde) if desde else None
@@ -138,6 +145,7 @@ def listar_transacciones(
 def generar_lote(
     datos: EscenarioEntrada,
     sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_OPERADOR),
 ) -> LoteSalida:
     """Genera un lote automático determinista con la semilla dada (RF-03)."""
     escenario = servicio_generador.Escenario(

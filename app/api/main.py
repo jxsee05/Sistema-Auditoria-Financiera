@@ -15,12 +15,13 @@ from app.api.routers.simulador import router as router_simulador
 from app.api.routers.deteccion import router as router_deteccion
 from app.api.routers.auditoria import router as router_auditoria
 from app.api.routers.evaluacion import router as router_evaluacion
+from app.api.routers.auth import router as router_auth
 from app.db.sesion import crear_bd
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Al arrancar: crea las ocho tablas del esquema si no existen."""
+    """Al arrancar: crea las tablas del esquema si no existen (RF-16: usuarios)."""
     crear_bd()
     yield
 
@@ -41,6 +42,7 @@ app.include_router(router_simulador)
 app.include_router(router_deteccion)
 app.include_router(router_auditoria)
 app.include_router(router_evaluacion)
+app.include_router(router_auth)
 
 
 @app.get("/health")

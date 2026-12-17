@@ -32,6 +32,7 @@ TABLAS_ESPERADAS = {
     "ejecuciones_modelo",
     "alertas",
     "revisiones",
+    "usuarios",
 }
 
 
