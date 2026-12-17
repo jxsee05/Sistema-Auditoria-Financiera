@@ -286,7 +286,7 @@ Las etapas previstas son:
 - [x] **Sprint S2 (17/12/2026):** detector integrado con la BD — RF-07 y RF-08: ejecución por lote/rango con parámetros registradas, riesgo 0–100 y top-k de alertas ordenadas (64 pruebas).
 - [x] **Sprint S3 (17/12/2026):** RF-09 a RF-12 — explicación de alertas (valor/valor típico/desviación), consulta de ejecuciones, revisión del auditor (append-only con tiempo) y dashboard; interfaz Streamlit migrada a `app/ui/` (84 pruebas).
 - [x] **Sprint S4 (17/12/2026):** RF-04 (las 7 tipologías del §8 con parámetros configurables y casos parecidos en lo normal), RF-14 (métricas vs dos líneas base con igual k, recall por tipología) y RF-15 (esfuerzo equivalente, tiempo sin datos); variable de velocidad y `version_modelo` 1.1 (127 pruebas).
-- [ ] **Sprint S5:** RF-06 (dataset IBM AML), RF-13, RF-16 y documentación de la tesis.
+- [x] **Sprint S5 (17/12/2026):** RF-06 (importación IBM AML, validación externa), RF-13 (exportación CSV de alertas), RF-16 (roles y login); documentación de la tesis.
 - [ ] Inspección y preparación de los tres datasets (1 de 3 descargado).
 - [ ] Entrenamiento y comparación de los tres modelos sobre cada dataset.
 - [ ] Evaluación técnica y operativa (incluye línea base de revisión manual).

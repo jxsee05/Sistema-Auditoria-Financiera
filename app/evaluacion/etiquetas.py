@@ -18,14 +18,41 @@ from app.simulador.errores import ErrorDeRegla, RegistroNoEncontrado
 
 
 def obtener_lote_evaluable(sesion: Session, lote_id: int) -> Lote:
-    """El lote debe existir y ser de escenario (con inyección)."""
+    """El lote debe existir y ser evaluable.
+
+    Se admiten dos clases de lotes:
+    - `modo == 'escenario'`: lote generado por el simulador con inyección
+      de anomalías (el caso habitual).
+    - `modo == 'importado'`: lote importado desde un dataset externo
+      (IBM AML) que porte etiquetas de verdad (`tiene_etiquetas == True`).
+    - Cualquier otro modo (``'manual'``) queda fuera de la evaluación.
+    """
     lote = sesion.get(Lote, lote_id)
     if lote is None:
         raise RegistroNoEncontrado(f"No existe el lote {lote_id}.")
-    if lote.modo != ModoLote.escenario.value:
+    if lote.modo == ModoLote.escenario.value:
+        # comportamiento habitual: debe tener anomalías inyectadas
+        etiquetas = cargar_etiquetas(sesion, lote.id)
+        if not etiquetas:
+            raise ErrorDeRegla(
+                "El lote de escenario no tiene anomalías inyectadas; "
+                "la evaluación requiere un lote generado con inyección."
+            )
+    elif lote.modo == ModoLote.importado.value:
+        # lote importado: solo es evaluable si trae etiquetas
+        if not lote.tiene_etiquetas:
+            raise ErrorDeRegla(
+                "Lote importado sin etiquetas; no puede evaluarse. "
+                "Use la importación con dataset que incluya Is Laundering=1."
+            )
+        # Para importados, la verdad ya está en verdad_referencia (inyector),
+        # así que cargar_etiquetas está disponible pero no es obligatorio
+        # para que la evaluación proceda; el módulo de evaluación sabrá
+        # que las tipologias son 'lavado_ibm'.
+    else:
         raise ErrorDeRegla(
-            "La evaluación solo admite lotes generados por el simulador "
-            f"(modo 'escenario'); el lote {lote_id} es '{lote.modo}'."
+            f"Modo de lote '{lote.modo}' no admite evaluación (solo 'escenario' "
+            "o 'importado')."
         )
     return lote
 

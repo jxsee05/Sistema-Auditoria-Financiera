@@ -126,6 +126,17 @@ Actualiza esta sección al cerrar cada sprint.
   - Interfaz: página Evaluación (RF-14/RF-15) y selector de tipología
     en el simulador.
   - 127 pruebas en verde; arranque real de `streamlit run` verificado.
+- Hecho (S5, 17/12/2026): importación IBM AML, exportación CSV y roles —
+  - RF-06: importación de dataset IBM AML al esquema interno; flag
+    `lotes.tiene_etiquetas`; módulo `app/simulador/importador.py`; endpoint
+    `POST /simulador/importar`; evaluación de lotes importados etiquetados.
+  - RF-13: exportación de alertas a CSV (`GET /deteccion/alertas/exportar`);
+    columnas en español, orden por riesgo, incluye `origen_dato` y
+    `n_revisiones` (RN-05).
+  - RF-16: control de acceso por roles (`operador`, `auditor`,
+    `administrador`); login `POST /auth/login`; gestión de usuarios;
+    guards en todos los routers; fixture `api` con bootstrap y login.
+  - 135 pruebas en verde; arranque real de `streamlit run` verificado.
 - Hecho (S3, 17/12/2026): alertas, revisión del auditor, dashboard e
   interfaz Streamlit en `app/ui/` —
   - RF-09: `app/detector/explicacion.py` guarda en cada alerta al menos

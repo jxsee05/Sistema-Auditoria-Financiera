@@ -136,6 +136,7 @@ class Cuenta(Base):
     saldo_inicial: Mapped[float] = mapped_column(
         Numeric(14, 2), nullable=False, default=0
     )
+    identificador_externo: Mapped[str | None] = mapped_column(String(50), nullable=True)
     fecha_apertura: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
     )
@@ -159,6 +160,7 @@ class Lote(Base):
     modo: Mapped[str] = mapped_column(columna_enum(ModoLote), nullable=False)
     parametros: Mapped[dict | None] = mapped_column(JSON)
     semilla: Mapped[int | None] = mapped_column(Integer)
+    tiene_etiquetas: Mapped[bool] = mapped_column(default=False)
 
 
 class Transaccion(Base):

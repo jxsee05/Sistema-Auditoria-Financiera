@@ -467,3 +467,35 @@ def inyectar_anomalias(
         etiquetas.append(etiqueta)
     sesion.flush()
     return etiquetas
+
+
+def registrar_etiquetas_importadas(
+    sesion: Session,
+    pares: list[tuple[int, str]],
+    lote_id: int,
+) -> None:
+    """Persistir etiquetas de importación masiva en ``verdad_referencia`` (RF-06).
+
+    ``pares`` es una lista de ``(transaccion_id, tipologia)`` correspondiente
+    a las filas donde ``Is Laundering = 1`` en el dataset IBM AML.
+
+    Esta función es el único_writer permitido de ``verdad_referencia``
+    (RNF-02, RN-02); ningún otro módulo (detector, UI) debe insertar filas
+    en esta tabla.
+    """
+    sesion.flush()
+    for transaccion_id, tipologia in pares:
+        # Validación rápida: la tipología debe ser la esperada
+        if tipologia != "lavado_ibm":
+            raise ErrorDeRegla(
+                f"Tipología inesperada en importador: '{tipologia}'. "
+                "Se esperaba 'lavado_ibm'."
+            )
+        etiqueta = VerdadReferencia(
+            transaccion_id=transaccion_id,
+            es_anomalia=True,
+            tipologia=tipologia,
+            lote_id=lote_id,
+        )
+        sesion.add(etiqueta)
+    sesion.flush()

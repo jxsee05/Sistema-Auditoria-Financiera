@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.esquemas import (
@@ -23,6 +23,7 @@ from app.api.seguridad import CUALQUIER_ROL, ROL_OPERADOR
 from app.db.sesion import obtener_sesion
 from app.simulador import clientes as servicio_clientes
 from app.simulador import generador as servicio_generador
+from app.simulador import importador as servicio_importador
 from app.simulador import transacciones as servicio_transacciones
 from app.simulador.errores import ErrorDeRegla, RegistroNoEncontrado
 
@@ -178,3 +179,37 @@ def generar_lote(
         n_transacciones=len(resultado.transacciones),
         n_anomalias=len(resultado.etiquetas),
     )
+
+
+@router.post(
+    "/importar",
+    status_code=201,
+    response_model=dict,
+    summary="Importar dataset IBM AML (RF-06)",
+)
+def importar_ibm_aml(
+    archivo: bytes = File(...),
+    sesion: Session = Depends(obtener_sesion),
+    _: dict = Depends(ROL_OPERADOR),
+) -> dict:
+    """Importar un CSV formato IBM Transactions for AML.
+
+    Sube un archivo CSV con las columnas esperadas por el dataset IBM AML.
+    Crea clientes, cuentas y transacciones; devuelve el ``lote_id`` y la
+    cantidad de etiquetas ``lavado_ibm`` generadas. El caller debe invocar
+    ``POST /auth/login`` y usar el token en la cabecera ``Authorization``
+    para las operaciones subsiguientes.
+
+    Retorna un diccionario con ``n_filas``, ``n_etiquetas`` y ``lote_id``.
+    """
+    import io
+    from fastapi import File
+
+    archivo_text = io.TextIOWrapper(io.BytesIO(archivo), encoding="utf-8-sig")
+    try:
+        resultado = servicio_importador.importar_ibm_aml(sesion, archivo_text)
+    except ErrorDeRegla as error:
+        sesion.rollback()
+        raise _traducir_error(error) from error
+
+    return {"lote_id": resultado["lote_id"], "n_filas": resultado["n_filas"], "n_etiquetas": resultado["n_etiquetas"], "mensaje": resultado["mensaje"]}
