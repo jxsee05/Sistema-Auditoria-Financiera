@@ -154,14 +154,15 @@ El flujo general del sistema será el siguiente:
 
 ```text
 Sistema-Auditoria-Financiera/
-├── app/                            # ← estructura del sistema (S0)
-│   ├── api/                        # FastAPI: main.py y routers
-│   ├── simulador/                  # generador, inyector de anomalías, perfiles
+├── app/                            # ← estructura del sistema
+│   ├── api/                        # FastAPI: main.py, esquemas.py y routers
+│   ├── simulador/                  # generador, inyector de anomalías, constantes
 │   ├── detector/                   # variables, modelo (Isolation Forest), explicación
+│   ├── auditoria/                  # revisión de alertas y dashboard
 │   ├── db/                         # modelos SQLAlchemy, sesión, esquema
 │   ├── evaluacion/                 # métricas y comparación con la línea base
-│   └── ui/                         # aplicación Streamlit (futuro)
-├── app.py                          # Interfaz Streamlit prototipo (6 páginas)
+│   └── ui/                         # aplicación Streamlit (Inicio.py + app_pages/)
+├── app.py                          # Interfaz Streamlit prototipo (referencia)
 ├── requirements.txt                # Dependencias del proyecto
 ├── README.md
 ├── .gitignore                      # Excluye datasets, modelos, .env y bd locales
@@ -231,17 +232,17 @@ pip install -r requirements.txt
 
 ### 4. Ejecutar el sistema
 
-**Interfaz Streamlit (prototipo actual):**
-
-```bash
-streamlit run app.py
-```
-
-**API FastAPI (esqueleto S0):**
+**API FastAPI (requerida por la interfaz):**
 
 ```bash
 uvicorn app.api.main:app --reload
 # Verificación: abrir http://127.0.0.1:8000/health
+```
+
+**Interfaz Streamlit (consume la API; URL base configurable con `API_URL`):**
+
+```bash
+streamlit run app/ui/Inicio.py
 ```
 
 **Pruebas:**
@@ -283,7 +284,9 @@ Las etapas previstas son:
 - [x] **Sprint S0 (16/12/2026):** estructura `app/`, modelo de datos de 8 tablas, API `/health`, `docker-compose.yml` y documentación en `docs/`.
 - [x] **Sprint S1 (16/12/2026):** simulador básico RF-01 a RF-05 — clientes/cuentas, transacción manual, lotes con semilla, inyección de anomalías y histórico de solo agregación (52 pruebas).
 - [x] **Sprint S2 (17/12/2026):** detector integrado con la BD — RF-07 y RF-08: ejecución por lote/rango con parámetros registradas, riesgo 0–100 y top-k de alertas ordenadas (64 pruebas).
-- [ ] **Sprint S3:** explicación de alertas, revisión del auditor y dashboard (RF-09 a RF-12).
+- [x] **Sprint S3 (17/12/2026):** RF-09 a RF-12 — explicación de alertas (valor/valor típico/desviación), consulta de ejecuciones, revisión del auditor (append-only con tiempo) y dashboard; interfaz Streamlit migrada a `app/ui/` (84 pruebas).
+- [ ] **Sprint S4:** 6 tipologías de anomalía restantes, RF-14 (línea base) y RF-15 (tiempo de revisión).
+- [ ] **Sprint S5:** RF-06 (dataset IBM AML), RF-13, RF-16 y documentación de la tesis.
 - [ ] Inspección y preparación de los tres datasets (1 de 3 descargado).
 - [ ] Entrenamiento y comparación de los tres modelos sobre cada dataset.
 - [ ] Evaluación técnica y operativa (incluye línea base de revisión manual).

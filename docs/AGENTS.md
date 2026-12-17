@@ -23,15 +23,16 @@ Los requisitos están en `docs/requisitos.md` (resumen) y `docs/Documento_de_Req
 
 ```
 app/
-  api/          FastAPI: main.py y routers          (S0: /health)
-  simulador/    generador, inyector de anomalías, perfiles
-  detector/     variables, modelo (Isolation Forest), explicación
+  api/          FastAPI: main.py, esquemas.py y routers (simulador, deteccion, auditoria)
+  simulador/    generador, inyector de anomalías, constantes, errores
+  detector/     variables, modelo (Isolation Forest), explicación, detección
+  auditoria/    revisión de alertas (RF-11) y dashboard (RF-12)
   db/           modelos.py (8 tablas), sesion.py (create_all)
   evaluacion/   métricas y comparación con la línea base
-  ui/           aplicación Streamlit
-src/            ← prototipo actual (migrar a app/ en S2/S3)
-app.py          ← interfaz Streamlit prototipo (migrar a app/ui/ en S3)
-tests/          pruebas (esquema, API, aislamiento + prototipo)
+  ui/           aplicación Streamlit (Inicio.py + app_pages/ y cliente_api.py)
+src/            ← prototipo (detector ya migrado; interfaz migrada en S3)
+app.py          ← interfaz prototipo (ya migrada a app/ui/ en S3)
+tests/          pruebas (RF-01 a RF-12, aislamiento, interfaz AppTest)
 docs/           requisitos, AGENTS.md, avance y lineamientos
 docker-compose.yml
 requirements.txt
@@ -43,9 +44,9 @@ Si la estructura real difiere, corrige esta sección.
 
 ```
 pip install -r requirements.txt
-pytest                                  # pruebas (64 en S2)
+pytest                                  # pruebas (84 en S3)
 uvicorn app.api.main:app --reload       # API → http://127.0.0.1:8000/health
-streamlit run app.py                    # interfaz prototipo (S3: app/ui/)
+streamlit run app/ui/Inicio.py          # interfaz (consume la API; URL base en API_URL)
 docker compose up                       # API en contenedor
 ```
 
@@ -101,7 +102,24 @@ Un requisito está terminado cuando:
 
 Actualiza esta sección al cerrar cada sprint.
 
-- Sprint actual: **S3** (alertas, revisión del auditor y dashboard → RF-09 a RF-12).
+- Sprint actual: **S4** (6 tipologías de anomalía restantes del §8,
+  RF-14 y RF-15 → ver `docs/requisitos.md`).
+- Hecho (S3, 17/12/2026): alertas, revisión del auditor, dashboard e
+  interfaz Streamlit en `app/ui/` —
+  - RF-09: `app/detector/explicacion.py` guarda en cada alerta al menos
+    3 variables con valor, valor típico y desviación.
+  - RF-10: `GET /deteccion/ejecuciones` y `GET /deteccion/ejecuciones/{id}`
+    (versión, parámetros y rango de datos).
+  - RF-11: `app/auditoria/revision.py` + `POST/GET /auditoria/alertas/{id}/revisiones`
+    (decisión, comentario y `segundos_revision`; append-only RN-04).
+  - RF-12: `app/auditoria/dashboard.py` + `GET /deteccion/dashboard`
+    (indicadores, distribución del riesgo, alertas por canal y hora;
+    se recalcula en cada consulta).
+  - Interfaz: `app/ui/Inicio.py` + `app_pages/` (presentación, simulador,
+    detección, alertas, dashboard) que consume la API vía `cliente_api.py`
+    (URL base en variable de entorno `API_URL`).
+  - 84 pruebas en verde, incluidas 5 con `st.testing.v1.AppTest`;
+    arranque real de `streamlit run` verificado (health ok).
 - Hecho (S2, 17/12/2026): detector integrado con la base de datos —
   `app/detector/` (`variables.py` interpretables, `modelo.py` con interfaz
   `detectar(X) -> scores` reemplazable, `deteccion.py`) y endpoints
@@ -120,8 +138,8 @@ Actualiza esta sección al cerrar cada sprint.
   documentación movida a `docs/`; `requirements.txt` con fastapi/uvicorn/sqlalchemy;
   estructura `app/`; modelo de datos con las 8 tablas (`app/db/modelos.py`,
   `create_all`); API `GET /health`; `docker-compose.yml` mínimo.
-- Prototipo (`src/`, `app.py`): intacto, pendiente de migrar a `app/` en S2 (detector)
-  y S3 (interfaz).
+- Prototipo (`src/`, `app.py`): detector migrado en S2 e interfaz migrada
+  en S3 a `app/ui/`; el código del prototipo queda solo como referencia.
 - Pendiente: ver el plan por sprints en `docs/requisitos.md`.
 - Nota: Docker no está instalado en esta máquina; `docker-compose.yml` está
   escrito pero sin verificar con `docker compose up`.
