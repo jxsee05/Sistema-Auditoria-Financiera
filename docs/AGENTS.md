@@ -43,7 +43,7 @@ Si la estructura real difiere, corrige esta sección.
 
 ```
 pip install -r requirements.txt
-pytest                                  # pruebas (26 en S0)
+pytest                                  # pruebas (52 en S1)
 uvicorn app.api.main:app --reload       # API → http://127.0.0.1:8000/health
 streamlit run app.py                    # interfaz prototipo (S3: app/ui/)
 docker compose up                       # API en contenedor
@@ -101,15 +101,21 @@ Un requisito está terminado cuando:
 
 Actualiza esta sección al cerrar cada sprint.
 
-- Sprint actual: **S1** (simulador básico, base de datos y API → RF-01 a RF-05).
+- Sprint actual: **S2** (integrar el detector existente con la base de datos → RF-07, RF-08).
+- Hecho (S1, 16/12/2026): simulador básico con RF-01 a RF-05 —
+  `app/simulador/` (`clientes.py`, `transacciones.py`, `generador.py`,
+  `inyector.py`, `constantes.py`, `errores.py`) y endpoints en
+  `app/api/routers/simulador.py` (`/simulador/clientes`,
+  `/simulador/transacciones`, `/simulador/lotes`).
+  52 pruebas en verde, incluidas las de reproducibilidad (misma semilla →
+  mismo lote) y de aislamiento de `verdad_referencia`.
 - Hecho (S0, 16/12/2026): merge de `feature/prototipo-funcional` en `main`;
   documentación movida a `docs/`; `requirements.txt` con fastapi/uvicorn/sqlalchemy;
   estructura `app/`; modelo de datos con las 8 tablas (`app/db/modelos.py`,
-  `create_all`); API `GET /health`; `docker-compose.yml` mínimo;
-  26 pruebas en verde (`pytest`), incluida `test_aislamiento_verdad.py`
-  que falla si algo fuera de `evaluacion/` toca `verdad_referencia`.
+  `create_all`); API `GET /health`; `docker-compose.yml` mínimo.
 - Prototipo (`src/`, `app.py`): intacto, pendiente de migrar a `app/` en S2 (detector)
   y S3 (interfaz).
 - Pendiente: ver el plan por sprints en `docs/requisitos.md`.
 - Nota: Docker no está instalado en esta máquina; `docker-compose.yml` está
   escrito pero sin verificar con `docker compose up`.
+- Tipologías: S1 implementa `monto_atipico`; faltan las otras 6 del §8 (S4).
