@@ -149,6 +149,9 @@ def generar_lote(
         canal=datos.canal,
         tipo_operacion=datos.tipo_operacion,
         tipologia=datos.tipologia,
+        proporcion_noche=datos.proporcion_noche,
+        proporcion_monto_alto=datos.proporcion_monto_alto,
+        parametros_tipologia=datos.parametros_tipologia,
     )
     try:
         resultado = servicio_generador.generar_lote(sesion, escenario)

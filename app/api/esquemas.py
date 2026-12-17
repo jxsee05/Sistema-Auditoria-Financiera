@@ -90,6 +90,10 @@ class EscenarioEntrada(BaseModel):
     canal: str = "web"
     tipo_operacion: str = "transferencia"
     tipologia: str = "monto_atipico"
+    # RF-04: casos parecidos en lo normal y parámetros de la tipología.
+    proporcion_noche: float = 0.15
+    proporcion_monto_alto: float = 0.05
+    parametros_tipologia: dict | None = None
 
 
 class LoteSalida(BaseModel):

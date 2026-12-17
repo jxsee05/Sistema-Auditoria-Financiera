@@ -51,6 +51,13 @@ class Escenario:
     # Parámetros internos de la distribución de montos.
     monto_media: float = 4.0
     monto_sigma: float = 1.2
+    # RF-04: casos parecidos en los datos normales para que la anomalía
+    # no sea trivialmente separable (noche, montos altos). Los USD
+    # legítimos surgen de las cuentas declaradas en USD.
+    proporcion_noche: float = 0.15
+    proporcion_monto_alto: float = 0.05
+    # Parámetros configurables de la tipología elegida (RF-04).
+    parametros_tipologia: dict | None = None
 
     def a_diccionario(self) -> dict:
         """Parámetros serializados para `lotes.parametros` (trazabilidad)."""
@@ -64,6 +71,9 @@ class Escenario:
             "tipo_operacion": self.tipo_operacion,
             "monto_media": self.monto_media,
             "monto_sigma": self.monto_sigma,
+            "proporcion_noche": self.proporcion_noche,
+            "proporcion_monto_alto": self.proporcion_monto_alto,
+            "parametros_tipologia": self.parametros_tipologia,
         }
 
 
@@ -76,6 +86,10 @@ def _validar(escenario: Escenario) -> None:
         raise ErrorDeRegla("La tasa de anomalías debe estar entre 0 y 1.")
     if escenario.canal not in CANALES_VALIDOS:
         raise ErrorDeRegla(f"Canal inválido: '{escenario.canal}'.")
+    if not 0.0 <= escenario.proporcion_noche < 1.0:
+        raise ErrorDeRegla("La proporción de noche debe estar entre 0 y 1.")
+    if not 0.0 <= escenario.proporcion_monto_alto < 1.0:
+        raise ErrorDeRegla("La proporción de monto alto debe estar entre 0 y 1.")
 
 
 def generar_lote(
@@ -107,6 +121,10 @@ def generar_lote(
     duracion = (escenario.fin - escenario.inicio).total_seconds()
     transacciones: list[Transaccion] = []
 
+    # rng independiente para los casos parecidos de los datos normales
+    # (noche y montos altos): no altera el rng principal del lote.
+    rng_confundidores = np.random.default_rng([escenario.semilla, 1])
+
     for _ in range(escenario.cantidad):
         indices = rng.choice(len(cuentas), size=2, replace=False)
         origen, destino = cuentas[int(indices[0])], cuentas[int(indices[1])]
@@ -117,8 +135,28 @@ def generar_lote(
         )
         monto = max(monto, 0.01)
 
+        # Casos parecidos en lo normal: se sortean siempre los dos
+        # valores para que el rng de confundidores quede estable.
+        u_noche = float(rng_confundidores.random())
+        u_monto_alto = float(rng_confundidores.random())
+
+        fecha_dt = datetime.fromtimestamp(fecha)
+        if u_noche < escenario.proporcion_noche:
+            # Noche legítima: baja actividad, pero no por eso anómala.
+            fecha_dt = fecha_dt.replace(
+                hour=int(rng_confundidores.integers(1, 4)),
+                minute=int(rng_confundidores.integers(0, 60)),
+                second=0,
+                microsecond=0,
+            )
+        if u_monto_alto < escenario.proporcion_monto_alto:
+            # Monto alto legítimo: solo una fracción pequeña de normales.
+            monto = round(
+                monto * float(rng_confundidores.uniform(8.0, 20.0)), 2
+            )
+
         transaccion = Transaccion(
-            fecha_hora=datetime.fromtimestamp(fecha),
+            fecha_hora=fecha_dt,
             cuenta_origen_id=origen.id,
             cuenta_destino_id=destino.id,
             monto=monto,
@@ -142,6 +180,7 @@ def generar_lote(
             lote_id=lote.id,
             semilla=escenario.semilla,
             tipologia=escenario.tipologia,
+            parametros=escenario.parametros_tipologia,
         )
 
     return ResultadoLote(lote=lote, transacciones=transacciones, etiquetas=etiquetas)
