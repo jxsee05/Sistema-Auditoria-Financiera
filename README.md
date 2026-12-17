@@ -154,24 +154,32 @@ El flujo general del sistema será el siguiente:
 
 ```text
 Sistema-Auditoria-Financiera/
-├── app.py                          # Interfaz Streamlit (6 páginas)
+├── app/                            # ← estructura del sistema (S0)
+│   ├── api/                        # FastAPI: main.py y routers
+│   ├── simulador/                  # generador, inyector de anomalías, perfiles
+│   ├── detector/                   # variables, modelo (Isolation Forest), explicación
+│   ├── db/                         # modelos SQLAlchemy, sesión, esquema
+│   ├── evaluacion/                 # métricas y comparación con la línea base
+│   └── ui/                         # aplicación Streamlit (futuro)
+├── app.py                          # Interfaz Streamlit prototipo (6 páginas)
 ├── requirements.txt                # Dependencias del proyecto
 ├── README.md
-├── .gitignore                      # Excluye datasets, modelos y entornos
+├── .gitignore                      # Excluye datasets, modelos, .env y bd locales
 ├── data/
-│   ├── README.md                   # Diccionario de datasets
+│   ├── README.md                   # Diccionario de datos
 │   ├── enlaces_data.txt            # Enlaces de descarga (Google Drive)
 │   └── creditcard.csv              # ← no se versiona (151 MB)
 ├── notebooks/
 │   └── 01_exploracion_creditcard.ipynb   # Análisis exploratorio ejecutable
-├── src/
+├── src/                            # ← prototipo (se migrará a app/ en S2/S3)
 │   ├── data_processing.py          # Carga, validación y preparación
 │   ├── anomaly_detection.py        # Isolation Forest / Random Forest / Log. Regression
 │   ├── alerts.py                   # Puntuación y priorización de alertas
 │   ├── evaluation.py               # Métricas técnicas y tiempos
 │   └── visualization.py            # Gráficos del dashboard (Plotly)
 ├── tests/
-│   └── test_pipeline.py            # Pruebas unitarias del pipeline (pytest)
+│   ├── test_pipeline.py            # Pruebas unitarias del pipeline (pytest)
+│   └── test_visualization.py       # Pruebas de visualización
 ├── models/                         # Modelos entrenados (.joblib, fuera de Git)
 ├── reports/                        # Resultados experimentales
 ├── screenshots/                    # Capturas para la tesis
