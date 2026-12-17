@@ -1,0 +1,11 @@
+# S0: esqueleto mínimo (RNF-07). Se ampliará en S1 con la base de datos.
+# Levantar:  docker compose up
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/auditoria.db
+    volumes:
+      - ./data:/app/data
