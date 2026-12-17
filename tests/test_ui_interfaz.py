@@ -1,0 +1,184 @@
+"""Pruebas de la interfaz Streamlit (AppTest, sin navegador).
+
+La interfaz consume la API por HTTP; en las pruebas se sustituye el
+transporte (`_get`/`_post` de `cliente_api`) por respuestas falsas.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from app.ui import cliente_api
+
+RUTA = Path(__file__).resolve().parents[1] / "app" / "ui" / "Inicio.py"
+
+# --- Datos falsos -----------------------------------------------------------
+
+EJECUCION = {
+    "ejecucion_id": 1,
+    "fecha": "2026-03-01T12:00:00",
+    "version_modelo": "isolation_forest-v1",
+    "parametros": {"semilla": 42, "k_alertas": 5, "contamination": 0.05},
+    "rango_inicio": "2026-03-01T00:00:00",
+    "rango_fin": "2026-03-08T00:00:00",
+    "n_transacciones": 100,
+    "n_alertas": 5,
+}
+
+ALERTA = {
+    "id": 7,
+    "ejecucion_id": 1,
+    "transaccion_id": 3,
+    "riesgo": 91.5,
+    "estado": "pendiente",
+    "explicacion": {
+        "variables": [
+            {"variable": "monto", "valor": 9999.9, "valor_tipico": 150.0,
+             "desviacion": 9849.9, "desviacion_estandar": 120.0, "z": 82.0},
+            {"variable": "hora", "valor": 3.0, "valor_tipico": 13.5,
+             "desviacion": -10.5, "desviacion_estandar": 5.0, "z": 2.1},
+            {"variable": "canal", "valor": 0.0, "valor_tipico": 0.5,
+             "desviacion": -0.5, "desviacion_estandar": 0.3, "z": 1.7},
+        ],
+        "nota": "La alerta requiere revisión humana y no es prueba de fraude (RN-03).",
+    },
+}
+
+DASHBOARD = {
+    "indicadores": {
+        "ejecucion_id": 1,
+        "version_modelo": "isolation_forest-v1",
+        "n_transacciones": 100,
+        "n_alertas": 5,
+        "pct_alertas": 5.0,
+        "riesgo_promedio": 70.0,
+        "alertas_pendientes": 3,
+        "alertas_confirmadas": 1,
+        "alertas_descartadas": 1,
+        "tiempo_revision_promedio_seg": 45.0,
+    },
+    "distribucion_riesgo": [
+        {"rango": f"{i}-{i + 10}", "n_alertas": 5 if i == 90 else 0}
+        for i in range(0, 100, 10)
+    ],
+    "alertas_por_canal": {"web": 4, "app": 1},
+    "alertas_por_hora": {"3": 2, "14": 3},
+}
+
+
+def _get_falso(ruta: str, **params):
+    """Respuestas falsas de la API según la ruta consultada."""
+    if ruta == "/simulador/clientes":
+        return []
+    if ruta == "/deteccion/ejecuciones":
+        return [EJECUCION]
+    if ruta == "/deteccion/alertas":
+        return [ALERTA]
+    if ruta == "/deteccion/dashboard":
+        return DASHBOARD
+    if ruta.endswith("/revisiones"):
+        return []
+    return []
+
+
+def _post_falso(ruta: str, cuerpo: dict):
+    if ruta == "/simulador/clientes":
+        return {"id": 1, "nombre_simulado": cuerpo["nombre_simulado"],
+                "segmento": None, "cuentas": [
+                    {"id": 1, "banco": cuerpo["cuentas"][0]["banco"],
+                     "moneda": cuerpo["cuentas"][0]["moneda"],
+                     "saldo_inicial": cuerpo["cuentas"][0]["saldo_inicial"]}]}
+    if ruta == "/deteccion/ejecutar":
+        return {"ejecucion_id": 1, "n_transacciones": 100, "n_alertas": 5}
+    if "revisiones" in ruta:
+        return {"id": 1, "alerta_id": 7, "auditor": cuerpo["auditor"],
+                "decision": cuerpo["decision"],
+                "comentario": cuerpo.get("comentario"),
+                "fecha": "2026-03-01T12:00:00",
+                "segundos_revision": cuerpo.get("segundos_revision")}
+    return {}
+
+
+@pytest.fixture()
+def api_falsa(monkeypatch) -> None:
+    """Sustituye el transporte HTTP de la interfaz por respuestas falsas."""
+    monkeypatch.setattr(cliente_api, "_get", _get_falso)
+    monkeypatch.setattr(cliente_api, "_post", _post_falso)
+
+
+def _app() -> AppTest:
+    return AppTest.from_file(str(RUTA), default_timeout=30)
+
+
+def test_inicio_arranca_sin_excepciones(api_falsa) -> None:
+    """La app carga, muestra título y el aviso RN-03."""
+    at = _app().run()
+
+    assert not at.exception
+    assert at.title[0].value == "Inicio"
+    assert "revisión de un auditor" in at.caption[0].value
+
+
+def test_presentacion_muestra_resumen(api_falsa) -> None:
+    at = _app().switch_page("app_pages/presentacion.py").run()
+
+    assert not at.exception
+    metricas = [m.label for m in at.metric]
+    assert "Clientes registrados" in metricas
+    assert "Detecciones ejecutadas" in metricas
+
+
+def test_dashboard_muestra_indicadores_y_graficos(api_falsa) -> None:
+    """RF-12: KPIs, distribución del riesgo, canal y hora en la interfaz."""
+    at = _app().switch_page("app_pages/dashboard.py").run()
+
+    assert not at.exception
+    etiquetas = [m.label for m in at.metric]
+    assert "Transacciones analizadas" in etiquetas
+    assert "Alertas generadas" in etiquetas
+    assert "Tiempo medio de revisión" in etiquetas
+    assert at.metric[0].value == "100"
+    # Tres bloques de gráfico: distribución, canal y hora
+    subheaders = [s.value for s in at.subheader]
+    assert "Distribución del riesgo" in subheaders
+    assert "Alertas por canal" in subheaders
+    assert "Alertas por hora del día" in subheaders
+
+
+def test_alertas_muestran_explicacion(api_falsa) -> None:
+    """RF-09: la tabla de variables se muestra en la interfaz."""
+    at = _app().switch_page("app_pages/alertas.py").run()
+
+    assert not at.exception
+    tablas = at.dataframe
+    assert tablas, "No se mostró la tabla de explicación"
+    columnas = list(tablas[0].value.columns)
+    for columna in ("variable", "valor", "valor_tipico", "desviacion"):
+        assert columna in columnas
+
+
+def test_simulador_crea_cliente(api_falsa, monkeypatch) -> None:
+    """RF-01: el formulario envía los datos del cliente a la API."""
+    llamadas: list[tuple[str, dict]] = []
+
+    def _post_registrando(ruta: str, cuerpo: dict):
+        llamadas.append((ruta, cuerpo))
+        return _post_falso(ruta, cuerpo)
+
+    monkeypatch.setattr(cliente_api, "_post", _post_registrando)
+
+    at = _app().switch_page("app_pages/simulador.py").run()
+    assert not at.exception
+
+    # Primera pestaña: formulario de cliente
+    at.text_input[0].set_value("Cliente de Prueba")
+    botones = [b for b in at.button if b.label == "Crear cliente"]
+    assert botones, "No se encontró el botón Crear cliente"
+    botones[0].click().run()
+
+    assert not at.exception
+    assert llamadas and llamadas[0][0] == "/simulador/clientes"
+    assert llamadas[0][1]["nombre_simulado"] == "Cliente de Prueba"
