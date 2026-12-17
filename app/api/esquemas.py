@@ -75,3 +75,28 @@ class TransaccionSalida(BaseModel):
     tipo_operacion: str | None
     lote_id: int
     origen_dato: str
+
+
+# ---------------------------------------------------------------------------
+# RF-03: generación de lotes por escenario
+# ---------------------------------------------------------------------------
+
+class EscenarioEntrada(BaseModel):
+    cantidad: int
+    inicio: datetime
+    fin: datetime
+    tasa_anomalias: float = 0.05
+    semilla: int = 42
+    canal: str = "web"
+    tipo_operacion: str = "transferencia"
+
+
+class LoteSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    creado_en: datetime
+    modo: str
+    parametros: dict | None
+    semilla: int | None
+    n_transacciones: int = 0

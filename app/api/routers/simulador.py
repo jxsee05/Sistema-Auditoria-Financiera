@@ -14,11 +14,14 @@ from sqlalchemy.orm import Session
 from app.api.esquemas import (
     ClienteEntrada,
     ClienteSalida,
+    EscenarioEntrada,
+    LoteSalida,
     TransaccionEntrada,
     TransaccionSalida,
 )
 from app.db.sesion import obtener_sesion
 from app.simulador import clientes as servicio_clientes
+from app.simulador import generador as servicio_generador
 from app.simulador import transacciones as servicio_transacciones
 from app.simulador.errores import ErrorDeRegla, RegistroNoEncontrado
 
@@ -125,3 +128,39 @@ def listar_transacciones(
             limite=limite,
         )
     ]
+
+
+# ---------------------------------------------------------------------------
+# RF-03: generación de lotes por escenario
+# ---------------------------------------------------------------------------
+
+@router.post("/lotes", status_code=201, response_model=LoteSalida)
+def generar_lote(
+    datos: EscenarioEntrada,
+    sesion: Session = Depends(obtener_sesion),
+) -> LoteSalida:
+    """Genera un lote automático determinista con la semilla dada (RF-03)."""
+    escenario = servicio_generador.Escenario(
+        cantidad=datos.cantidad,
+        inicio=datos.inicio,
+        fin=datos.fin,
+        tasa_anomalias=datos.tasa_anomalias,
+        semilla=datos.semilla,
+        canal=datos.canal,
+        tipo_operacion=datos.tipo_operacion,
+    )
+    try:
+        lote, transacciones = servicio_generador.generar_lote(sesion, escenario)
+        sesion.commit()
+    except ErrorDeRegla as error:
+        sesion.rollback()
+        raise _traducir_error(error) from error
+
+    return LoteSalida(
+        id=lote.id,
+        creado_en=lote.creado_en,
+        modo=lote.modo,
+        parametros=lote.parametros,
+        semilla=lote.semilla,
+        n_transacciones=len(transacciones),
+    )
