@@ -182,6 +182,33 @@ class RevisionSalida(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# RF-14: evaluación del detector
+# ---------------------------------------------------------------------------
+
+class EvaluacionEntrada(BaseModel):
+    ejecucion_id: int
+
+
+class EvaluacionSalida(BaseModel):
+    """Métricas del detector y de las líneas base (RF-14)."""
+
+    ejecucion_id: int
+    lote_id: int
+    version_modelo: str
+    version_actual: str
+    version_coincide: bool
+    parametros: dict
+    n_transacciones: int
+    n_anomalias: int
+    detector: dict
+    linea_base_monto: dict
+    linea_base_reglas: dict
+    recall_por_tipologia: dict
+    alertas_guardadas_coinciden: bool
+    aviso: str | None = None
+
+
+# ---------------------------------------------------------------------------
 # RF-12: dashboard
 # ---------------------------------------------------------------------------
 

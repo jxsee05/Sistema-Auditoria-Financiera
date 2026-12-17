@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from app.api.routers.simulador import router as router_simulador
 from app.api.routers.deteccion import router as router_deteccion
 from app.api.routers.auditoria import router as router_auditoria
+from app.api.routers.evaluacion import router as router_evaluacion
 from app.db.sesion import crear_bd
 
 
@@ -39,6 +40,7 @@ app = FastAPI(
 app.include_router(router_simulador)
 app.include_router(router_deteccion)
 app.include_router(router_auditoria)
+app.include_router(router_evaluacion)
 
 
 @app.get("/health")
