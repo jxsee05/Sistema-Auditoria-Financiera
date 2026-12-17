@@ -1,0 +1,101 @@
+# AGENTS.md
+
+Contexto para agentes de programación (OpenCode u otros). Léelo completo antes de proponer o hacer cambios.
+Actualiza este archivo cuando cambie la estructura, los comandos o las reglas.
+
+## Proyecto
+
+Tesis de Ingeniería de Software (UNMSM): **sistema simulador de transacciones bancarias integrado con un módulo de detección de anomalías para el apoyo a la auditoría digital**.
+
+El simulador genera y acumula un histórico de transacciones sintéticas, con anomalías inyectadas cuya etiqueta de verdad se guarda aparte. El detector (Isolation Forest) lee el histórico, calcula un riesgo por transacción y genera alertas que un auditor revisa. Un módulo de evaluación compara las alertas con la verdad de referencia.
+
+Los requisitos están en `docs/requisitos.md` (resumen) y `docs/Documento_de_Requisitos.docx` (formal). Cada tarea debe citar los IDs de requisito que implementa (RF-xx, RNF-xx, RN-xx).
+
+## Stack
+
+- Python 3.11 o superior
+- FastAPI (API), SQLAlchemy (acceso a datos), SQLite al inicio y PostgreSQL después
+- scikit-learn, pandas y numpy (detector)
+- Streamlit (interfaz)
+- pytest (pruebas), Docker Compose (despliegue local)
+
+## Estructura prevista
+
+```
+app/
+  api/          FastAPI: main.py y routers
+  simulador/    generador, inyector de anomalías, perfiles
+  detector/     variables, modelo (Isolation Forest), explicación
+  db/           modelos, sesión, migraciones
+  evaluacion/   métricas y comparación con la línea base
+  ui/           aplicación Streamlit
+tests/
+docs/
+docker-compose.yml
+requirements.txt
+```
+
+Si la estructura real difiere, corrige esta sección.
+
+## Comandos
+
+```
+pip install -r requirements.txt
+pytest                                  # pruebas
+uvicorn app.api.main:app --reload       # API
+streamlit run app/ui/Inicio.py          # interfaz
+docker compose up                       # todo junto
+```
+
+## Reglas del proyecto (obligatorias)
+
+1. **Separación de la verdad de referencia.** La tabla `verdad_referencia` solo la puede leer el módulo `evaluacion/`. El módulo `detector/` y la interfaz de auditoría nunca la leen. Si una tarea parece requerirlo, detente y pregunta.
+2. **Reproducibilidad.** Toda generación aleatoria recibe una semilla explícita. Misma semilla y parámetros deben dar el mismo resultado.
+3. **Histórico de solo agregación.** No se borran ni se modifican transacciones existentes. Las decisiones del auditor se agregan como nuevas revisiones.
+4. **Las alertas no son prueba de fraude.** Los textos de la interfaz deben decir que requieren revisión humana.
+5. **Solo datos sintéticos o públicos.** Nunca datos personales reales.
+6. **Sin secretos en el repositorio.** Claves y credenciales van en variables de entorno. No subas `.env`.
+7. **El detector es reemplazable.** Expón el detector detrás de una interfaz simple (por ejemplo, una función `detectar(X) -> riesgo`) para poder cambiar el algoritmo sin tocar el simulador.
+
+## Convenciones de código
+
+- Nombres de variables, funciones y tablas en español, sin tildes ni ñ en los identificadores (por ejemplo, `cuenta_origen`, `riesgo`).
+- Mensajes para el usuario, comentarios y docstrings en español.
+- Funciones pequeñas con una sola responsabilidad. Tipado con anotaciones de tipo.
+- Validación de entrada en la API y en la interfaz según las reglas de negocio RN-01 a RN-05.
+- Cada requisito implementado lleva al menos una prueba en `tests/` que verifique su criterio de aceptación.
+
+## Cómo trabajar
+
+1. **Planifica antes de construir.** Para cada requisito, propone primero un plan breve: archivos que tocarás, cambios en el modelo de datos y pruebas. Espera aprobación antes de editar.
+2. **Un requisito por vez.** No mezcles funcionalidades en un mismo cambio.
+3. **Prueba tu trabajo.** Ejecuta `pytest` y reporta el resultado real. No digas que algo funciona si no lo ejecutaste.
+4. **Cambios pequeños y revisables.** Evita reescribir archivos completos sin necesidad. Muestra qué cambiaste y por qué.
+5. **No instales dependencias nuevas** sin explicar por qué y sin agregarlas a `requirements.txt`.
+6. **Ante ambigüedad, pregunta.** No inventes requisitos ni decisiones de diseño.
+7. **Documenta.** Si cambias un comportamiento descrito en `docs/`, actualiza el documento o avisa qué hay que actualizar.
+
+## Definición de terminado
+
+Un requisito está terminado cuando:
+- cumple su criterio de aceptación,
+- tiene pruebas que pasan,
+- respeta las reglas del proyecto,
+- está documentado si cambió algo visible, y
+- el cambio quedó en un commit pequeño con un mensaje que cita el ID del requisito (por ejemplo, `RF-02: registrar transacción manual`).
+
+## Lo que NO debes hacer
+
+- No leas ni expongas `verdad_referencia` fuera de `evaluacion/`.
+- No borres datos ni migraciones sin confirmación.
+- No ejecutes comandos destructivos (`rm -rf`, borrado de la base de datos, `git reset --hard`) sin aprobación.
+- No cambies los criterios de aceptación de los requisitos por tu cuenta.
+- No reportes métricas inventadas: toda cifra debe salir de una ejecución real.
+
+## Estado actual
+
+Actualiza esta sección al cerrar cada sprint.
+
+- Sprint actual: S0 (repositorio, estructura, modelo de datos y este archivo).
+- Hecho: prototipo previo del detector (`detector.py`) y de la interfaz en Streamlit, a migrar a la estructura de arriba.
+- Pendiente: ver el plan por sprints en `docs/requisitos.md`.
