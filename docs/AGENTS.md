@@ -28,7 +28,8 @@ app/
   detector/     variables, modelo (Isolation Forest), explicación, detección
   auditoria/    revisión de alertas (RF-11) y dashboard (RF-12)
   db/           modelos.py (8 tablas), sesion.py (create_all)
-  evaluacion/   métricas y comparación con la línea base
+  evaluacion/   único lector de verdad_referencia: etiquetas, métricas,
+                líneas base, evaluación e indicadores operativos
   ui/           aplicación Streamlit (Inicio.py + app_pages/ y cliente_api.py)
 src/            ← prototipo (detector ya migrado; interfaz migrada en S3)
 app.py          ← interfaz prototipo (ya migrada a app/ui/ en S3)
@@ -44,7 +45,7 @@ Si la estructura real difiere, corrige esta sección.
 
 ```
 pip install -r requirements.txt
-pytest                                  # pruebas (84 en S3)
+pytest                                  # pruebas (127 en S4)
 uvicorn app.api.main:app --reload       # API → http://127.0.0.1:8000/health
 streamlit run app/ui/Inicio.py          # interfaz (consume la API; URL base en API_URL)
 docker compose up                       # API en contenedor
@@ -102,8 +103,29 @@ Un requisito está terminado cuando:
 
 Actualiza esta sección al cerrar cada sprint.
 
-- Sprint actual: **S4** (6 tipologías de anomalía restantes del §8,
-  RF-14 y RF-15 → ver `docs/requisitos.md`).
+- Sprint actual: **S5** (RF-06 IBM AML, RF-13 exportación, RF-16 roles y
+  documentación/tesis → ver `docs/requisitos.md`).
+- Hecho (S4, 17/12/2026): inyección por tipología, evaluación y línea base —
+  - RF-04: las 7 tipologías del §8 en `app/simulador/inyector.py`
+    (registro RNF-10 con parámetros configurables por lote) y datos
+    normales con casos parecidos (noche, montos altos, USD legítimos)
+    en `generador.py`.
+  - RNF-10: variable `velocidad_origen` con ventana configurable
+    (`ventana_velocidad_min`, sin mirar el futuro) y `version_modelo`
+    subido a `isolation_forest-1.1`; la interfaz `detectar(X) -> scores`
+    no cambió.
+  - RF-14: `app/evaluacion/` (único lector de `verdad_referencia`) con
+    precisión/recall/F1/AUC-ROC/AUC-PR/FP sobre el top-k, dos líneas
+    base con el mismo k (monto y reglas combinadas), recall por
+    tipología y aviso si las k alertas recalculadas no coinciden con las
+    guardadas. Solo evalúa lotes `modo='escenario'`; la contamination
+    proviene de la ejecución, nunca de la tasa inyectada.
+  - RF-15: `app/evaluacion/operativa.py` — % a revisar, esfuerzo
+    equivalente `TP / tasa_base`, reducción `1 − k / esfuerzo` y tiempo
+    promedio con «sin datos» cuando no hay revisiones.
+  - Interfaz: página Evaluación (RF-14/RF-15) y selector de tipología
+    en el simulador.
+  - 127 pruebas en verde; arranque real de `streamlit run` verificado.
 - Hecho (S3, 17/12/2026): alertas, revisión del auditor, dashboard e
   interfaz Streamlit en `app/ui/` —
   - RF-09: `app/detector/explicacion.py` guarda en cada alerta al menos
@@ -143,4 +165,6 @@ Actualiza esta sección al cerrar cada sprint.
 - Pendiente: ver el plan por sprints en `docs/requisitos.md`.
 - Nota: Docker no está instalado en esta máquina; `docker-compose.yml` está
   escrito pero sin verificar con `docker compose up`.
-- Tipologías: S1 implementa `monto_atipico`; faltan las otras 6 del §8 (S4).
+- Tipologías: las 7 del §8 implementadas en S4 (`monto_atipico`,
+  `horario_inusual`, `fraccionamiento`, `rafaga`, `cuenta_de_paso`,
+  `nuevo_beneficiario`, `cambio_moneda_inusual`).

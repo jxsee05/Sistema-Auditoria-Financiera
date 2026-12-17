@@ -160,7 +160,7 @@ Sistema-Auditoria-Financiera/
 │   ├── detector/                   # variables, modelo (Isolation Forest), explicación
 │   ├── auditoria/                  # revisión de alertas y dashboard
 │   ├── db/                         # modelos SQLAlchemy, sesión, esquema
-│   ├── evaluacion/                 # métricas y comparación con la línea base
+│   ├── evaluacion/                 # métricas, líneas base e indicadores (RF-14, RF-15)
 │   └── ui/                         # aplicación Streamlit (Inicio.py + app_pages/)
 ├── app.py                          # Interfaz Streamlit prototipo (referencia)
 ├── requirements.txt                # Dependencias del proyecto
@@ -285,7 +285,7 @@ Las etapas previstas son:
 - [x] **Sprint S1 (16/12/2026):** simulador básico RF-01 a RF-05 — clientes/cuentas, transacción manual, lotes con semilla, inyección de anomalías y histórico de solo agregación (52 pruebas).
 - [x] **Sprint S2 (17/12/2026):** detector integrado con la BD — RF-07 y RF-08: ejecución por lote/rango con parámetros registradas, riesgo 0–100 y top-k de alertas ordenadas (64 pruebas).
 - [x] **Sprint S3 (17/12/2026):** RF-09 a RF-12 — explicación de alertas (valor/valor típico/desviación), consulta de ejecuciones, revisión del auditor (append-only con tiempo) y dashboard; interfaz Streamlit migrada a `app/ui/` (84 pruebas).
-- [ ] **Sprint S4:** 6 tipologías de anomalía restantes, RF-14 (línea base) y RF-15 (tiempo de revisión).
+- [x] **Sprint S4 (17/12/2026):** RF-04 (las 7 tipologías del §8 con parámetros configurables y casos parecidos en lo normal), RF-14 (métricas vs dos líneas base con igual k, recall por tipología) y RF-15 (esfuerzo equivalente, tiempo sin datos); variable de velocidad y `version_modelo` 1.1 (127 pruebas).
 - [ ] **Sprint S5:** RF-06 (dataset IBM AML), RF-13, RF-16 y documentación de la tesis.
 - [ ] Inspección y preparación de los tres datasets (1 de 3 descargado).
 - [ ] Entrenamiento y comparación de los tres modelos sobre cada dataset.
