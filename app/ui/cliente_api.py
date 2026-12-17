@@ -6,6 +6,9 @@ configura con la variable de entorno `API_URL` (RNF-09).
 
 Las funciones lanzan `ErrorAPI` con el mensaje en español que devolvió
 la API; las páginas lo muestran con `st.error`.
+
+Se añadió (RF-16) soporte de sesión de token Bearer para que la
+interfaz pueda autenticarse contra la API sin necesidad de tocar código.
 """
 
 from __future__ import annotations
@@ -16,7 +19,28 @@ import requests
 
 URL_BASE = os.getenv("API_URL", "http://127.0.0.1:8000")
 
+# ---------------------------------------------------------------------------
+# RF-16: sesión de token (opcional; si no se setting, la API acepta
+# todas las peticiones tal como antes, para no romper el flujo existente).
+# ---------------------------------------------------------------------------
+
+_token: str | None = None  # noqa: E704  (módulo-level, controlado por Inicio.py)
+
+
+def fijar_token(token: str) -> None:
+    """Establece el token Bearer que se adjuntará a todas las peticiones."""
+    global _token
+    _token = token
+
+
+def _obtener_token() -> str | None:
+    return _token
+
+
+# ---------------------------------------------------------------------------
 # Aviso fijo de RN-03 mostrado en toda la interfaz.
+# ---------------------------------------------------------------------------
+
 AVISO_RN03 = (
     "Una alerta NO es prueba de fraude: requiere revisión de un auditor (RN-03)."
 )
@@ -36,7 +60,26 @@ def _traducir(respuesta: requests.Response) -> ErrorAPI:
 
 def _get(ruta: str, **params) -> dict | list:
     try:
-        respuesta = requests.get(f"{URL_BASE}{ruta}", params=params, timeout=30)
+        headers = {}
+        if _token:
+            headers["Authorization"] = f"Bearer {_token}"
+        respuesta = requests.get(f"{URL_BASE}{ruta}", params=params, timeout=30, headers=headers)
+    except requests.ConnectionError as error:
+        raise ErrorAPI(
+            "No se pudo conectar con la API. Ejecute "
+            "`uvicorn app.api.main:app --reload` o `docker compose up`."
+        ) from error
+    if not respuesta.ok:
+        raise _traducir(respuesta)
+    return respuesta.json()
+
+
+def _post(ruta: str, cuerpo: dict) -> dict | list:
+    try:
+        headers = {}
+        if _token:
+            headers["Authorization"] = f"Bearer {_token}"
+        respuesta = requests.post(f"{URL_BASE}{ruta}", json=cuerpo, timeout=60, headers=headers)
     except requests.ConnectionError as error:
         raise ErrorAPI(
             "No se pudo conectar con la API. Ejecute "
@@ -48,9 +91,12 @@ def _get(ruta: str, **params) -> dict | list:
 
 
 def _get_texto(ruta: str, **params) -> str:
-    """GET que devuelve el cuerpo como texto (para CSV, RF-13)."""
+    """GET que devuelve el cuerpo como texto (CSV, RF-13)."""
     try:
-        respuesta = requests.get(f"{URL_BASE}{ruta}", params=params, timeout=30)
+        headers = {}
+        if _token:
+            headers["Authorization"] = f"Bearer {_token}"
+        respuesta = requests.get(f"{URL_BASE}{ruta}", params=params, timeout=30, headers=headers)
     except requests.ConnectionError as error:
         raise ErrorAPI(
             "No se pudo conectar con la API. Ejecute "
@@ -59,19 +105,6 @@ def _get_texto(ruta: str, **params) -> str:
     if not respuesta.ok:
         raise _traducir(respuesta)
     return respuesta.text
-
-
-def _post(ruta: str, cuerpo: dict) -> dict | list:
-    try:
-        respuesta = requests.post(f"{URL_BASE}{ruta}", json=cuerpo, timeout=60)
-    except requests.ConnectionError as error:
-        raise ErrorAPI(
-            "No se pudo conectar con la API. Ejecute "
-            "`uvicorn app.api.main:app --reload` o `docker compose up`."
-        ) from error
-    if not respuesta.ok:
-        raise _traducir(respuesta)
-    return respuesta.json()
 
 
 # ---------------------------------------------------------------------------
@@ -147,11 +180,6 @@ def listar_alertas(ejecucion_id: int) -> list[dict]:
     return _get("/deteccion/alertas", ejecucion_id=ejecucion_id)
 
 
-def exportar_alertas(ejecucion_id: int) -> str:
-    """CSV de las alertas de la ejecución para descarga (RF-13)."""
-    return _get_texto("/deteccion/alertas/exportar", ejecucion_id=ejecucion_id)
-
-
 def dashboard(ejecucion_id: int | None = None) -> dict:
     params = {"ejecucion_id": ejecucion_id} if ejecucion_id else {}
     return _get("/deteccion/dashboard", **params)
@@ -176,6 +204,11 @@ def revisar_alerta(alerta_id: int, auditor: str, decision: str,
 
 def historial_revisiones(alerta_id: int) -> list[dict]:
     return _get(f"/auditoria/alertas/{alerta_id}/revisiones")
+
+
+def exportar_alertas(ejecucion_id: int) -> str:
+    """CSV de las alertas de la ejecución para descarga (RF-13)."""
+    return _get_texto("/deteccion/alertas/exportar", ejecucion_id=ejecucion_id)
 
 
 # ---------------------------------------------------------------------------

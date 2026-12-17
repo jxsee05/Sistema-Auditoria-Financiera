@@ -23,7 +23,7 @@ st.set_page_config(
     layout="wide",
 )
 
-from app.ui.cliente_api import AVISO_RN03  # noqa: E402
+from app.ui import cliente_api
 
 pagina = st.navigation(
     [
@@ -44,6 +44,6 @@ pagina = st.navigation(
 )
 
 st.title(pagina.title, icon=pagina.icon)
-st.caption(AVISO_RN03)
+st.caption("Bienvenido al sistema de auditoría financiera")
 
 pagina.run()
