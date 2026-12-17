@@ -19,18 +19,20 @@ Los requisitos están en `docs/requisitos.md` (resumen) y `docs/Documento_de_Req
 - Streamlit (interfaz)
 - pytest (pruebas), Docker Compose (despliegue local)
 
-## Estructura prevista
+## Estructura
 
 ```
 app/
-  api/          FastAPI: main.py y routers
+  api/          FastAPI: main.py y routers          (S0: /health)
   simulador/    generador, inyector de anomalías, perfiles
   detector/     variables, modelo (Isolation Forest), explicación
-  db/           modelos, sesión, migraciones
+  db/           modelos.py (8 tablas), sesion.py (create_all)
   evaluacion/   métricas y comparación con la línea base
   ui/           aplicación Streamlit
-tests/
-docs/
+src/            ← prototipo actual (migrar a app/ en S2/S3)
+app.py          ← interfaz Streamlit prototipo (migrar a app/ui/ en S3)
+tests/          pruebas (esquema, API, aislamiento + prototipo)
+docs/           requisitos, AGENTS.md, avance y lineamientos
 docker-compose.yml
 requirements.txt
 ```
@@ -41,11 +43,14 @@ Si la estructura real difiere, corrige esta sección.
 
 ```
 pip install -r requirements.txt
-pytest                                  # pruebas
-uvicorn app.api.main:app --reload       # API
-streamlit run app/ui/Inicio.py          # interfaz
-docker compose up                       # todo junto
+pytest                                  # pruebas (26 en S0)
+uvicorn app.api.main:app --reload       # API → http://127.0.0.1:8000/health
+streamlit run app.py                    # interfaz prototipo (S3: app/ui/)
+docker compose up                       # API en contenedor
 ```
+
+Esta máquina tiene dos intérpretes (`python` 3.14 y `pip`/`pytest` 3.11):
+usar `pip install -r requirements.txt` y `pytest` (ambos apuntan a 3.11).
 
 ## Reglas del proyecto (obligatorias)
 
@@ -96,6 +101,15 @@ Un requisito está terminado cuando:
 
 Actualiza esta sección al cerrar cada sprint.
 
-- Sprint actual: S0 (repositorio, estructura, modelo de datos y este archivo).
-- Hecho: prototipo previo del detector (`detector.py`) y de la interfaz en Streamlit, a migrar a la estructura de arriba.
+- Sprint actual: **S1** (simulador básico, base de datos y API → RF-01 a RF-05).
+- Hecho (S0, 16/12/2026): merge de `feature/prototipo-funcional` en `main`;
+  documentación movida a `docs/`; `requirements.txt` con fastapi/uvicorn/sqlalchemy;
+  estructura `app/`; modelo de datos con las 8 tablas (`app/db/modelos.py`,
+  `create_all`); API `GET /health`; `docker-compose.yml` mínimo;
+  26 pruebas en verde (`pytest`), incluida `test_aislamiento_verdad.py`
+  que falla si algo fuera de `evaluacion/` toca `verdad_referencia`.
+- Prototipo (`src/`, `app.py`): intacto, pendiente de migrar a `app/` en S2 (detector)
+  y S3 (interfaz).
 - Pendiente: ver el plan por sprints en `docs/requisitos.md`.
+- Nota: Docker no está instalado en esta máquina; `docker-compose.yml` está
+  escrito pero sin verificar con `docker compose up`.
