@@ -1,9 +1,12 @@
 """Prueba de la regla crítica RNF-02 (regla 1 de AGENTS.md).
 
-Ningún módulo fuera de `app/evaluacion/` (y de la definición en
-`app/db/modelos.py`) puede importar `VerdadReferencia` ni consultar la
-tabla `verdad_referencia` en una expresión de SQL. El detector y la
-interfaz de auditoría deben quedar ciegos a la verdad de referencia.
+Regla precisa:
+    - `app/evaluacion/` es el único módulo que LEE `verdad_referencia`.
+    - `app/simulador/inyector.py` es el único que la ESCRIBE (RN-02: las
+      etiquetas solo las genera el inyector).
+    - `app/detector/`, `app/api/` y `app/ui/` no pueden tocarla en absoluto:
+      el detector y la interfaz de auditoría deben quedar ciegos a la
+      verdad de referencia.
 
 La revisión se hace sobre el código fuente con AST, para que siga
 protegiendo el sistema cuando en S2 se agreguen más módulos.
@@ -18,7 +21,8 @@ RAIZ_APP = Path(__file__).resolve().parents[1] / "app"
 
 # Módulos autorizados a tocar la verdad de referencia.
 MODULOS_PERMITIDOS = {
-    RAIZ_APP / "db" / "modelos.py",  # definición del modelo (RNF-02)
+    RAIZ_APP / "db" / "modelos.py",      # definición del modelo (RNF-02)
+    RAIZ_APP / "simulador" / "inyector.py",  # único escritor (RN-02)
 }
 
 

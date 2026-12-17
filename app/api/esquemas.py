@@ -89,6 +89,7 @@ class EscenarioEntrada(BaseModel):
     semilla: int = 42
     canal: str = "web"
     tipo_operacion: str = "transferencia"
+    tipologia: str = "monto_atipico"
 
 
 class LoteSalida(BaseModel):
@@ -100,3 +101,4 @@ class LoteSalida(BaseModel):
     parametros: dict | None
     semilla: int | None
     n_transacciones: int = 0
+    n_anomalias: int = 0

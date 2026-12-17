@@ -18,8 +18,22 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.modelos import Cuenta, Lote, ModoLote, OrigenDato, Transaccion
+from app.simulador import inyector
 from app.simulador.constantes import CANALES_VALIDOS
 from app.simulador.errores import ErrorDeRegla
+
+
+@dataclass
+class ResultadoLote:
+    """Resultado de la generación: lote, transacciones y etiquetas de verdad.
+
+    Las etiquetas (`verdad_referencia`) solo se devuelven al módulo que
+    las creó; la API solo cuenta su longitud, nunca las consulta (RNF-02).
+    """
+
+    lote: Lote
+    transacciones: list[Transaccion]
+    etiquetas: list  # list[VerdadReferencia] — sin importar el modelo (RNF-02)
 
 
 @dataclass
@@ -33,6 +47,7 @@ class Escenario:
     semilla: int = 42
     canal: str = "web"
     tipo_operacion: str = "transferencia"
+    tipologia: str = "monto_atipico"
     # Parámetros internos de la distribución de montos.
     monto_media: float = 4.0
     monto_sigma: float = 1.2
@@ -44,6 +59,7 @@ class Escenario:
             "inicio": self.inicio.isoformat(),
             "fin": self.fin.isoformat(),
             "tasa_anomalias": self.tasa_anomalias,
+            "tipologia": self.tipologia,
             "canal": self.canal,
             "tipo_operacion": self.tipo_operacion,
             "monto_media": self.monto_media,
@@ -64,10 +80,11 @@ def _validar(escenario: Escenario) -> None:
 
 def generar_lote(
     sesion: Session, escenario: Escenario, *, origen_dato: str = OrigenDato.simulado.value
-) -> tuple[Lote, list[Transaccion]]:
-    """Genera un lote de transacciones determinista y lo acumula (RF-03, RF-05).
+) -> ResultadoLote:
+    """Genera un lote determinista, inyecta anomalías y lo acumula (RF-03, RF-04, RF-05).
 
-    Devuelve el lote y sus transacciones ya insertadas en el histórico.
+    Con `tasa_anomalias > 0` llama al inyector (RF-04): modifica las
+    transacciones elegidas y registra su verdad en `verdad_referencia`.
     """
     _validar(escenario)
 
@@ -115,4 +132,16 @@ def generar_lote(
         transacciones.append(transaccion)
 
     sesion.flush()
-    return lote, transacciones
+
+    etiquetas: list = []
+    if escenario.tasa_anomalias > 0:
+        etiquetas = inyector.inyectar_anomalias(
+            sesion,
+            transacciones,
+            tasa=escenario.tasa_anomalias,
+            lote_id=lote.id,
+            semilla=escenario.semilla,
+            tipologia=escenario.tipologia,
+        )
+
+    return ResultadoLote(lote=lote, transacciones=transacciones, etiquetas=etiquetas)

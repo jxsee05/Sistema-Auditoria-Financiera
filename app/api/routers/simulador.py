@@ -148,19 +148,22 @@ def generar_lote(
         semilla=datos.semilla,
         canal=datos.canal,
         tipo_operacion=datos.tipo_operacion,
+        tipologia=datos.tipologia,
     )
     try:
-        lote, transacciones = servicio_generador.generar_lote(sesion, escenario)
+        resultado = servicio_generador.generar_lote(sesion, escenario)
         sesion.commit()
     except ErrorDeRegla as error:
         sesion.rollback()
         raise _traducir_error(error) from error
 
+    lote = resultado.lote
     return LoteSalida(
         id=lote.id,
         creado_en=lote.creado_en,
         modo=lote.modo,
         parametros=lote.parametros,
         semilla=lote.semilla,
-        n_transacciones=len(transacciones),
+        n_transacciones=len(resultado.transacciones),
+        n_anomalias=len(resultado.etiquetas),
     )

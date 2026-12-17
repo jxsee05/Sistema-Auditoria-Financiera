@@ -45,8 +45,8 @@ def test_misma_semilla_da_el_mismo_lote(bd: Session) -> None:
     """RNF-01: misma semilla + mismos parámetros → mismo lote exacto."""
     _dos_cuentas(bd)
 
-    lote1, _ = generar_lote(bd, _escenario())
-    lote2, _ = generar_lote(bd, _escenario())
+    lote1 = generar_lote(bd, _escenario()).lote
+    lote2 = generar_lote(bd, _escenario()).lote
 
     filas1 = [
         (t.fecha_hora, t.cuenta_origen_id, t.cuenta_destino_id, float(t.monto), t.canal)
@@ -64,8 +64,8 @@ def test_misma_semilla_da_el_mismo_lote(bd: Session) -> None:
 def test_semilla_distinta_da_lote_distinto(bd: Session) -> None:
     _dos_cuentas(bd)
 
-    lote1, _ = generar_lote(bd, _escenario())
-    lote2, _ = generar_lote(bd, _escenario(semilla=999))
+    lote1 = generar_lote(bd, _escenario()).lote
+    lote2 = generar_lote(bd, _escenario(semilla=999)).lote
 
     montos1 = [t.monto for t in bd.query(Transaccion).filter_by(lote_id=lote1.id)]
     montos2 = [t.monto for t in bd.query(Transaccion).filter_by(lote_id=lote2.id)]
@@ -77,7 +77,7 @@ def test_lote_registra_parametros_y_semilla(bd: Session) -> None:
     """RF-10/RNF-04: trazabilidad de la configuración del lote."""
     _dos_cuentas(bd)
 
-    lote, _ = generar_lote(bd, _escenario())
+    lote = generar_lote(bd, _escenario()).lote
 
     assert lote.modo == "escenario"
     assert lote.semilla == 1234
