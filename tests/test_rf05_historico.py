@@ -17,7 +17,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api import main as api_main
 from app.db.modelos import Cliente, Cuenta, Lote, Transaccion
 from app.simulador.generador import Escenario, generar_lote
 from app.simulador.transacciones import registrar_transaccion
@@ -80,20 +79,16 @@ def test_transaccion_manual_y_simulada_conviven(bd: Session) -> None:
 
 def test_no_hay_borrado_de_transacciones_en_la_api(api: TestClient) -> None:
     """RN-04: la API no expone DELETE sobre el histórico."""
-    rutas_transacciones = [
-        ruta
-        for ruta in api.app.routes
-        if getattr(ruta, "path", "").startswith("/simulador/transacciones")
-    ]
+    esquema = api.get("/openapi.json").json()
+    rutas_simulador = {
+        ruta: operaciones
+        for ruta, operaciones in esquema["paths"].items()
+        if ruta.startswith("/simulador/")
+    }
 
-    assert rutas_transacciones
-    assert all("DELETE" not in getattr(ruta, "methods", set()) for ruta in rutas_transacciones)
-    # Ni DELETE genérico sobre el simulador completo:
-    assert all(
-        "DELETE" not in getattr(ruta, "methods", set())
-        for ruta in api.app.routes
-        if getattr(ruta, "path", "").startswith("/simulador/")
-    )
+    assert rutas_simulador  # las endpoints existen
+    for ruta, operaciones in rutas_simulador.items():
+        assert "delete" not in operaciones, f"DELETE no permitido en {ruta}"
 
 
 def test_api_acumula_lotes_consecutivos(api: TestClient) -> None:
