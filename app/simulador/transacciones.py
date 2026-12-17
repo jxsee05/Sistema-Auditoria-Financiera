@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.modelos import Cuenta, Lote, ModoLote, OrigenDato, Transaccion
-from app.simulador.constantes import canal_valido, moneda_valida
+from app.simulador.constantes import CANALES_VALIDOS, canal_valido, moneda_valida
 from app.simulador.errores import ErrorDeRegla, RegistroNoEncontrado
 
 
@@ -63,7 +63,7 @@ def registrar_transaccion(
     if not canal_valido(canal):
         raise ErrorDeRegla(
             f"Canal inválido: '{canal}'. Canales admitidos: "
-            + ", ".join(sorted({c for c in __import__("app.simulador.constantes", fromlist=["CANALES_VALIDOS"]).CANALES_VALIDOS}))
+            + ", ".join(CANALES_VALIDOS)
             + "."
         )
 

@@ -6,12 +6,20 @@ RF-03 generación de lotes | RF-04 inyección de anomalías (en generador)
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.esquemas import ClienteEntrada, ClienteSalida
+from app.api.esquemas import (
+    ClienteEntrada,
+    ClienteSalida,
+    TransaccionEntrada,
+    TransaccionSalida,
+)
 from app.db.sesion import obtener_sesion
 from app.simulador import clientes as servicio_clientes
+from app.simulador import transacciones as servicio_transacciones
 from app.simulador.errores import ErrorDeRegla, RegistroNoEncontrado
 
 router = APIRouter(prefix="/simulador", tags=["simulador"])
@@ -64,4 +72,56 @@ def listar_clientes(sesion: Session = Depends(obtener_sesion)) -> list[ClienteSa
     return [
         ClienteSalida.model_validate(cliente)
         for cliente in servicio_clientes.listar_clientes(sesion)
+    ]
+
+
+# ---------------------------------------------------------------------------
+# RF-02: transacción manual
+# ---------------------------------------------------------------------------
+
+@router.post("/transacciones", status_code=201, response_model=TransaccionSalida)
+def registrar_transaccion(
+    datos: TransaccionEntrada,
+    sesion: Session = Depends(obtener_sesion),
+) -> TransaccionSalida:
+    """Registra una transacción manual validando RN-01 (RF-02)."""
+    try:
+        transaccion = servicio_transacciones.registrar_transaccion(
+            sesion,
+            cuenta_origen_id=datos.cuenta_origen_id,
+            cuenta_destino_id=datos.cuenta_destino_id,
+            monto=datos.monto,
+            moneda=datos.moneda,
+            canal=datos.canal,
+            fecha_hora=datos.fecha_hora,
+            tipo_operacion=datos.tipo_operacion,
+        )
+        sesion.commit()
+    except (ErrorDeRegla, RegistroNoEncontrado) as error:
+        sesion.rollback()
+        raise _traducir_error(error) from error
+
+    return TransaccionSalida.model_validate(transaccion)
+
+
+@router.get("/transacciones", response_model=list[TransaccionSalida])
+def listar_transacciones(
+    lote_id: int | None = None,
+    desde: str | None = None,
+    hasta: str | None = None,
+    limite: int = 100,
+    sesion: Session = Depends(obtener_sesion),
+) -> list[TransaccionSalida]:
+    """Histórico de transacciones con filtros opcionales (RF-02, RF-05)."""
+    desde_dt = datetime.fromisoformat(desde) if desde else None
+    hasta_dt = datetime.fromisoformat(hasta) if hasta else None
+    return [
+        TransaccionSalida.model_validate(transaccion)
+        for transaccion in servicio_transacciones.historial(
+            sesion,
+            lote_id=lote_id,
+            desde=desde_dt,
+            hasta=hasta_dt,
+            limite=limite,
+        )
     ]

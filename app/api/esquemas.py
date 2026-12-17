@@ -46,3 +46,32 @@ class ClienteSalida(BaseModel):
     segmento: str | None
     fecha_alta: datetime
     cuentas: list[CuentaSalida] = []
+
+
+# ---------------------------------------------------------------------------
+# RF-02: transacción manual
+# ---------------------------------------------------------------------------
+
+class TransaccionEntrada(BaseModel):
+    cuenta_origen_id: int
+    cuenta_destino_id: int
+    monto: float
+    moneda: str
+    canal: str
+    fecha_hora: datetime
+    tipo_operacion: str | None = None
+
+
+class TransaccionSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    fecha_hora: datetime
+    cuenta_origen_id: int
+    cuenta_destino_id: int
+    monto: float
+    moneda: str
+    canal: str
+    tipo_operacion: str | None
+    lote_id: int
+    origen_dato: str
