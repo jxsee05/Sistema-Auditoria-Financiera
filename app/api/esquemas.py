@@ -102,3 +102,38 @@ class LoteSalida(BaseModel):
     semilla: int | None
     n_transacciones: int = 0
     n_anomalias: int = 0
+
+
+# ---------------------------------------------------------------------------
+# RF-07 / RF-08: detección
+# ---------------------------------------------------------------------------
+
+class DeteccionEntrada(BaseModel):
+    """Filtro (lote o rango) más parámetros del modelo (RF-07)."""
+
+    lote_id: int | None = None
+    rango_inicio: datetime | None = None
+    rango_fin: datetime | None = None
+    semilla: int = 42
+    n_estimators: int = 200
+    contamination: float = 0.05
+    k_alertas: int = 50
+
+
+class EjecucionSalida(BaseModel):
+    ejecucion_id: int
+    version_modelo: str
+    n_transacciones: int
+    n_alertas: int
+    rango_inicio: datetime | None
+    rango_fin: datetime | None
+
+
+class AlertaSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ejecucion_id: int
+    transaccion_id: int
+    riesgo: float
+    estado: str
