@@ -47,6 +47,20 @@ def _get(ruta: str, **params) -> dict | list:
     return respuesta.json()
 
 
+def _get_texto(ruta: str, **params) -> str:
+    """GET que devuelve el cuerpo como texto (para CSV, RF-13)."""
+    try:
+        respuesta = requests.get(f"{URL_BASE}{ruta}", params=params, timeout=30)
+    except requests.ConnectionError as error:
+        raise ErrorAPI(
+            "No se pudo conectar con la API. Ejecute "
+            "`uvicorn app.api.main:app --reload` o `docker compose up`."
+        ) from error
+    if not respuesta.ok:
+        raise _traducir(respuesta)
+    return respuesta.text
+
+
 def _post(ruta: str, cuerpo: dict) -> dict | list:
     try:
         respuesta = requests.post(f"{URL_BASE}{ruta}", json=cuerpo, timeout=60)
@@ -131,6 +145,11 @@ def listar_ejecuciones() -> list[dict]:
 
 def listar_alertas(ejecucion_id: int) -> list[dict]:
     return _get("/deteccion/alertas", ejecucion_id=ejecucion_id)
+
+
+def exportar_alertas(ejecucion_id: int) -> str:
+    """CSV de las alertas de la ejecución para descarga (RF-13)."""
+    return _get_texto("/deteccion/alertas/exportar", ejecucion_id=ejecucion_id)
 
 
 def dashboard(ejecucion_id: int | None = None) -> dict:

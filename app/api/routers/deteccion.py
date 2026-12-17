@@ -6,7 +6,7 @@ Una alerta NO es prueba de fraude: requiere revisión de un auditor
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.api.esquemas import (
@@ -17,6 +17,7 @@ from app.api.esquemas import (
     EjecucionSalida,
 )
 from app.auditoria import dashboard as servicio_dashboard
+from app.auditoria import exportacion as servicio_exportacion
 from app.db.sesion import obtener_sesion
 from app.detector import deteccion as servicio_deteccion
 from app.detector.modelo import ParametrosDeteccion
@@ -89,6 +90,28 @@ def listar_alertas(
         raise _traducir(error) from error
 
     return [AlertaSalida.model_validate(alerta) for alerta in alertas]
+
+
+@router.get("/alertas/exportar")
+def exportar_alertas(
+    ejecucion_id: int,
+    sesion: Session = Depends(obtener_sesion),
+) -> Response:
+    """Descarga las alertas de la ejecución en CSV (RF-13)."""
+    try:
+        contenido = servicio_exportacion.alertas_a_csv(sesion, ejecucion_id)
+    except RegistroNoEncontrado as error:
+        raise _traducir(error) from error
+
+    return Response(
+        content=contenido.encode("utf-8"),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": (
+                f"attachment; filename=alertas_ejecucion_{ejecucion_id}.csv"
+            )
+        },
+    )
 
 
 # ---------------------------------------------------------------------------

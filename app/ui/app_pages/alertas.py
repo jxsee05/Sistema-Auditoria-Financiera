@@ -36,6 +36,20 @@ else:
     if not alertas:
         st.info("La ejecución no generó alertas.")
     else:
+        # --- RF-13: descarga de las alertas en CSV ---
+        try:
+            csv_alertas = cliente_api.exportar_alertas(ejecucion_id)
+        except cliente_api.ErrorAPI as error:
+            st.error(str(error))
+            csv_alertas = None
+        if csv_alertas is not None:
+            st.download_button(
+                "Descargar alertas en CSV (RF-13)",
+                data=csv_alertas,
+                file_name=f"alertas_ejecucion_{ejecucion_id}.csv",
+                mime="text/csv",
+            )
+
         alerta_etiquetas = {
             f"Alerta {a['id']} · riesgo {a['riesgo']:.1f} · {a['estado']}":
             a["id"]

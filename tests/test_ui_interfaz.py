@@ -112,6 +112,15 @@ OPERATIVA = {
 }
 
 
+CSV_FALSO = (
+    "\ufeffid_alerta,id_transaccion,fecha_hora,cuenta_origen,cuenta_destino,"
+    "monto,moneda,canal,tipo_operacion,origen_dato,riesgo,estado_alerta,"
+    "n_revisiones\r\n"
+    "7,3,2026-03-02 10:00:00,1,2,9999.90,PEN,web,transferencia,simulado,"
+    "91.50,pendiente,0\r\n"
+)
+
+
 def _get_falso(ruta: str, **params):
     """Respuestas falsas de la API según la ruta consultada."""
     if ruta == "/simulador/clientes":
@@ -127,6 +136,11 @@ def _get_falso(ruta: str, **params):
     if ruta.endswith("/revisiones"):
         return []
     return []
+
+
+def _get_texto_falso(ruta: str, **params) -> str:
+    """Cuerpo de texto falso (CSV, RF-13)."""
+    return CSV_FALSO
 
 
 def _post_falso(ruta: str, cuerpo: dict):
@@ -154,6 +168,7 @@ def api_falsa(monkeypatch) -> None:
     """Sustituye el transporte HTTP de la interfaz por respuestas falsas."""
     monkeypatch.setattr(cliente_api, "_get", _get_falso)
     monkeypatch.setattr(cliente_api, "_post", _post_falso)
+    monkeypatch.setattr(cliente_api, "_get_texto", _get_texto_falso)
 
 
 def _app() -> AppTest:
@@ -205,6 +220,16 @@ def test_alertas_muestran_explicacion(api_falsa) -> None:
     columnas = list(tablas[0].value.columns)
     for columna in ("variable", "valor", "valor_tipico", "desviacion"):
         assert columna in columnas
+
+
+def test_alertas_ofrece_descarga_csv(api_falsa) -> None:
+    """RF-13: la página de alertas ofrece la descarga en CSV."""
+    at = _app().switch_page("app_pages/alertas.py").run()
+
+    assert not at.exception
+    descargas = at.download_button
+    assert len(descargas) == 1, "No se mostró el botón de descarga CSV"
+    assert "CSV (RF-13)" in descargas[0].label
 
 
 def test_simulador_crea_cliente(api_falsa, monkeypatch) -> None:
