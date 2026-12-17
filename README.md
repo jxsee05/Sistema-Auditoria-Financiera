@@ -282,7 +282,8 @@ Las etapas previstas son:
 - [x] Notebook de exploración del dataset Credit Card Fraud (`notebooks/`).
 - [x] **Sprint S0 (16/12/2026):** estructura `app/`, modelo de datos de 8 tablas, API `/health`, `docker-compose.yml` y documentación en `docs/`.
 - [x] **Sprint S1 (16/12/2026):** simulador básico RF-01 a RF-05 — clientes/cuentas, transacción manual, lotes con semilla, inyección de anomalías y histórico de solo agregación (52 pruebas).
-- [ ] **Sprint S2:** integrar el detector con la base de datos (RF-07, RF-08).
+- [x] **Sprint S2 (17/12/2026):** detector integrado con la BD — RF-07 y RF-08: ejecución por lote/rango con parámetros registradas, riesgo 0–100 y top-k de alertas ordenadas (64 pruebas).
+- [ ] **Sprint S3:** explicación de alertas, revisión del auditor y dashboard (RF-09 a RF-12).
 - [ ] Inspección y preparación de los tres datasets (1 de 3 descargado).
 - [ ] Entrenamiento y comparación de los tres modelos sobre cada dataset.
 - [ ] Evaluación técnica y operativa (incluye línea base de revisión manual).

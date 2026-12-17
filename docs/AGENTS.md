@@ -43,7 +43,7 @@ Si la estructura real difiere, corrige esta sección.
 
 ```
 pip install -r requirements.txt
-pytest                                  # pruebas (52 en S1)
+pytest                                  # pruebas (64 en S2)
 uvicorn app.api.main:app --reload       # API → http://127.0.0.1:8000/health
 streamlit run app.py                    # interfaz prototipo (S3: app/ui/)
 docker compose up                       # API en contenedor
@@ -101,7 +101,14 @@ Un requisito está terminado cuando:
 
 Actualiza esta sección al cerrar cada sprint.
 
-- Sprint actual: **S2** (integrar el detector existente con la base de datos → RF-07, RF-08).
+- Sprint actual: **S3** (alertas, revisión del auditor y dashboard → RF-09 a RF-12).
+- Hecho (S2, 17/12/2026): detector integrado con la base de datos —
+  `app/detector/` (`variables.py` interpretables, `modelo.py` con interfaz
+  `detectar(X) -> scores` reemplazable, `deteccion.py`) y endpoints
+  `POST /deteccion/ejecutar`, `GET /deteccion/alertas`.
+  RF-07 (filtro por lote o rango + parámetros + ejecución registrada con
+  versión/parámetros/rango) y RF-08 (riesgo 0–100 por percentil y top-k
+  de alertas ordenadas). 64 pruebas en verde.
 - Hecho (S1, 16/12/2026): simulador básico con RF-01 a RF-05 —
   `app/simulador/` (`clientes.py`, `transacciones.py`, `generador.py`,
   `inyector.py`, `constantes.py`, `errores.py`) y endpoints en
