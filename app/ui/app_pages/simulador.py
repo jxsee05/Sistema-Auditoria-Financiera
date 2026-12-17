@@ -1,4 +1,4 @@
-"""Página del simulador: clientes, transacciones manuales y lotes (RF-01 a RF-03)."""
+"""Página del simulador: clientes, transacciones manuales y lotes (RF-01 a RF-06)."""
 
 from __future__ import annotations
 
@@ -37,9 +37,68 @@ def _cuentas_planas(clientes: list[dict]) -> dict[str, int]:
 
 clientes = _obtener_clientes()
 
-pestaña_cuenta, pestaña_transaccion, pestaña_lote = st.tabs(
-    ["Cliente con cuentas", "Transacción manual", "Lote masivo"]
+pestaña_cuenta, pestaña_transaccion, pestaña_lote, pestaña_import = st.tabs(
+    ["Cliente con cuentas", "Transacción manual", "Lote masivo", "Importar IBM AML"]
 )
+
+# ---------------------------------------------------------------------------
+# NUEVA: RF-06 importación de dataset IBM AML
+# ---------------------------------------------------------------------------
+with pestaña_import:
+    st.caption("RF-06: importación de dataset formato IBM Transactions for AML")
+    st.markdown(
+        "Sube un archivo CSV con las columnas obligatorias: `Timestamp`, `From Account`, "
+        "`To Account`, `Amount Paid`, `Payment Currency`, `Payment Format`, `Is Laundering`."
+    )
+    with st.form(key="form_import_ibm", border=False):
+        archivo_csv = st.file_uploader("Seleccionar archivo CSV", type="csv")
+        st.caption("Ejemplo de filas esperadas:")
+        st.code(
+            "Timestamp,From Account,To Account,Amount Paid,Payment Currency,Payment Format,Is Laundering\n"
+            "2022-09-01 00:00:00,ACC001,ACC002,1500.00,USD,Wire,1",
+            language="csv",
+        )
+        btn_importar = st.form_submit_button("Importar", type="primary")
+
+    if btn_importar and archivo_csv is not None:
+        try:
+            from io import io as _io_module
+
+            contenido = archivo_csv.read().decode("utf-8-sig")
+            from fastapi.testclient import TestClient as _TC
+
+            # Leer por columnas y validar
+            lineas = contenido.strip().splitlines()
+            header = lineas[0].split(",")
+            columnas_esperadas = {
+                "Timestamp",
+                "From Account",
+                "To Account",
+                "Amount Paid",
+                "Payment Currency",
+                "Payment Format",
+                "Is Laundering",
+            }
+            faltantes = columnas_esperadas - set(header)
+            if faltantes:
+                st.error(
+                    f"CSV IBM AML falta columnas obligatorias: {', '.join(sorted(faltantes))}"
+                )
+            else:
+                # Llamar al servicio de importación por API
+                try:
+                    resp = cliente_api._post(
+                        "/simulador/importar",
+                        files={"archivo": ("ibm_aml.csv", contenido, "text/csv")},
+                    )
+                    st.success(
+                        f"Importadas {resp.json()['n_filas']} transacciones, "
+                        f"{resp.json()['n_etiquetas']} etiquetadas como lavado_ibm."
+                    )
+                except Exception as e2:
+                    st.error(f"Error al importar por API: {str(e2)}")
+        except Exception as e:
+            st.error(f"Error al procesar el archivo: {str(e)}")
 
 # ---------------------------------------------------------------------------
 # RF-01: crear cliente con al menos una cuenta
