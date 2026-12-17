@@ -103,8 +103,12 @@ Un requisito está terminado cuando:
 
 Actualiza esta sección al cerrar cada sprint.
 
-- Sprint actual: **S5** (RF-06 IBM AML, RF-13 exportación, RF-16 roles y
-  documentación/tesis → ver `docs/requisitos.md`).
+- Sprint actual: **Tesis** (redacción de la tesis doctoral y validación final del sistema).
+- Hecho (S5, 17/12/2026): importación IBM AML, exportación CSV y roles —
+  - RF-06: importación de dataset IBM AML al esquema interno; flag `lotes.tiene_etiquetas`; módulo `app/simulador/importador.py`; endpoint `POST /simulador/importar`; evaluación de lotes importados etiquetados.
+  - RF-13: exportación de alertas a CSV (`GET /deteccion/alertas/exportar`); columnas en español, orden por riesgo, incluye `origen_dato` y `n_revisiones` (RN-05).
+  - RF-16: control de acceso por roles (`operador`, `auditor`, `administrador`); login `POST /auth/login`; gestión de usuarios; guards en todos los routers; fixture `api` con bootstrap y login.
+  - 138 pruebas en verde; arranque real de `streamlit run` verificado.
 - Hecho (S4, 17/12/2026): inyección por tipología, evaluación y línea base —
   - RF-04: las 7 tipologías del §8 en `app/simulador/inyector.py`
     (registro RNF-10 con parámetros configurables por lote) y datos
