@@ -1,3 +1,4 @@
+# --- Prototipo (S0: migrado desde feature/prototipo-funcional) ---
 pandas>=2.2
 numpy>=1.26
 scikit-learn>=1.5
@@ -7,4 +8,11 @@ matplotlib>=3.9
 seaborn>=0.13
 joblib>=1.4
 openpyxl>=3.1
+
+# --- API y persistencia (S0: modelo de datos) ---
+fastapi>=0.115
+uvicorn>=0.30
+sqlalchemy>=2.0
+
+# --- Pruebas ---
 pytest>=8.0

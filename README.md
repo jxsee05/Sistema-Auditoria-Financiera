@@ -182,7 +182,7 @@ Sistema-Auditoria-Financiera/
 
 ### Requisitos previos
 
-- Python 3.10 o una versión compatible con las dependencias del proyecto.
+- Python 3.11 o una versión compatible con las dependencias del proyecto.
 - Git.
 - Visual Studio Code u otro editor de código.
 - Los datasets descargados localmente desde sus fuentes autorizadas.
