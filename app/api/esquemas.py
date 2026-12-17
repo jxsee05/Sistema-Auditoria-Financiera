@@ -151,3 +151,26 @@ class AlertaSalida(BaseModel):
     riesgo: float
     estado: str
     explicacion: dict | None = None
+
+
+# ---------------------------------------------------------------------------
+# RF-11: revisión del auditor
+# ---------------------------------------------------------------------------
+
+class RevisionEntrada(BaseModel):
+    auditor: str
+    decision: str  # "confirmada" | "descartada"
+    comentario: str | None = None
+    segundos_revision: int | None = None
+
+
+class RevisionSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    alerta_id: int
+    auditor: str
+    decision: str
+    comentario: str | None
+    fecha: datetime
+    segundos_revision: int | None
