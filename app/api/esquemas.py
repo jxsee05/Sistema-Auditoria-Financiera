@@ -209,6 +209,23 @@ class EvaluacionSalida(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# RF-15: indicadores operativos de la auditoría
+# ---------------------------------------------------------------------------
+
+class OperativaSalida(BaseModel):
+    ejecucion_id: int
+    tasa_base: float
+    n_transacciones: int
+    k_alertas: int
+    tp_detector: int
+    pct_transacciones_a_revisar: float
+    tiempo_revision_promedio_seg: float | None
+    esfuerzo_muestreo: float
+    reduccion_vs_muestreo: float | None
+    nota: str | None = None
+
+
+# ---------------------------------------------------------------------------
 # RF-12: dashboard
 # ---------------------------------------------------------------------------
 

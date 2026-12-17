@@ -9,9 +9,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.esquemas import EvaluacionEntrada, EvaluacionSalida
+from app.api.esquemas import (
+    EvaluacionEntrada,
+    EvaluacionSalida,
+    OperativaSalida,
+)
 from app.db.sesion import obtener_sesion
 from app.evaluacion import evaluar as servicio_evaluacion
+from app.evaluacion import operativa as servicio_operativa
 from app.simulador.errores import ErrorDeRegla, RegistroNoEncontrado
 
 router = APIRouter(prefix="/evaluacion", tags=["evaluacion"])
@@ -37,3 +42,20 @@ def evaluar(
         raise _traducir(error) from error
 
     return EvaluacionSalida(**resultado)
+
+
+@router.get("/operativa", response_model=OperativaSalida)
+def operativa(
+    ejecucion_id: int,
+    tasa_base: float = servicio_operativa.TASA_BASE_DEFECTO,
+    sesion: Session = Depends(obtener_sesion),
+) -> OperativaSalida:
+    """% a revisar, tiempo medio y reducción vs muestreo (RF-15)."""
+    try:
+        resultado = servicio_operativa.indicadores_operativos(
+            sesion, ejecucion_id, tasa_base=tasa_base
+        )
+    except (ErrorDeRegla, RegistroNoEncontrado) as error:
+        raise _traducir(error) from error
+
+    return OperativaSalida(**resultado)
