@@ -121,8 +121,10 @@ def prepare(path: Path, max_rows: int | None):
             order = dt.astype("int64").where(dt.notna(), np.arange(len(raw))).to_numpy()
         else:
             t = pd.to_numeric(raw[time_col], errors="coerce").fillna(0)
-            x["hour"] = np.mod(t, 24)
-            x["weekday"] = np.floor(t / 24) % 7
+            # PaySim's step and ULB's Time are elapsed-time indices, not
+            # clock-hour / weekday fields. Preserve elapsed time as a feature
+            # without inventing calendar semantics.
+            x["elapsed_time"] = t
             order = t.to_numpy()
     else:
         order = np.arange(len(raw))
