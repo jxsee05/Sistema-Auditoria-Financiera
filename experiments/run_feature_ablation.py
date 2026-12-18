@@ -179,7 +179,14 @@ def prepare(path: Path, max_rows: int | None):
         beneficiary_features = ["new_beneficiary", "origin_destination_prior_count"]
 
     x = x.replace([np.inf, -np.inf], np.nan).fillna(0)
-    x = x.loc[:, x.nunique(dropna=False) > 1]
+
+    # A feature can be constant in a particular sample (especially when
+    # transactions are sampled). Remove constants and synchronize the feature
+    # groups before constructing M0/M1/M2.
+    variable_columns = set(x.columns[x.nunique(dropna=False) > 1])
+    x = x.loc[:, [c for c in x.columns if c in variable_columns]]
+    currency_features = [c for c in currency_features if c in variable_columns]
+    beneficiary_features = [c for c in beneficiary_features if c in variable_columns]
     excluded = set(currency_features + beneficiary_features)
     base_features = [c for c in x.columns if c not in excluded]
     metadata = {
@@ -226,8 +233,18 @@ def run_dataset(path: Path, output: Path, max_rows: int | None) -> pd.DataFrame:
         variants["M1"] = base + meta["currency_features"]
         if meta["beneficiary_available"]:
             variants["M2"] = base + meta["currency_features"] + meta["beneficiary_features"]
-    elif meta["beneficiary_available"]:
+    elif meta["beneficiary_available"] and meta["beneficiary_features"]:
         variants["M2"] = base + meta["beneficiary_features"]
+
+    # Validate feature references before pandas column selection.
+    for model_name, feature_list in variants.items():
+        missing = [feature for feature in feature_list if feature not in ordered.columns]
+        if missing:
+            raise RuntimeError(
+                f"{model_name}: faltan características tras el preprocesamiento: {missing}"
+            )
+        if not feature_list:
+            raise ValueError(f"{model_name}: no quedaron características variables.")
 
     records = []
     for variant, features in variants.items():
