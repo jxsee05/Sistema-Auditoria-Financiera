@@ -1,0 +1,35 @@
+{
+  "rows": 6362620,
+  "positive": 8213,
+  "label": "isFraud",
+  "currency_available": false,
+  "beneficiary_available": true,
+  "base_features": [
+    "amount",
+    "log_amount",
+    "elapsed_time",
+    "origin_balance_before",
+    "origin_balance_after",
+    "destination_balance_before",
+    "destination_balance_after"
+  ],
+  "currency_features": [],
+  "beneficiary_features": [],
+  "seed_values": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ],
+  "train_fraction": 0.7,
+  "n_estimators": 200,
+  "contamination": 0.05,
+  "split": "chronological 70/30",
+  "labels_used_for_training": false
+}
